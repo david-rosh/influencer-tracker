@@ -509,6 +509,17 @@ tr:hover .row-del { opacity: 1; }
 #influ-modal .modal { max-width: 620px; }
 .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 #influ-modal textarea.form-input { resize:vertical; font-family:'Albert Sans',sans-serif; line-height:1.4; }
+.cupons-list { display:flex; flex-direction:column; gap:6px; }
+.cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
+.cupom-row .form-input { margin:0; }
+.cupom-del { border:none; background:none; color:var(--ink-4); cursor:pointer; font-size:13px; padding:4px; border-radius:6px; }
+.cupom-del:hover { color:#B91C1C; background:#FEF2F2; }
+.cupom-add { border:1px dashed var(--border); background:none; color:var(--ink-3); font-size:11px; font-weight:700; padding:6px; border-radius:8px; cursor:pointer; font-family:inherit; }
+.cupom-add:hover { border-color:var(--accent); color:var(--accent); }
+.cupom-chip { display:inline-flex; align-items:baseline; gap:4px; background:var(--bg); border:1px solid var(--border); border-radius:6px; padding:2px 7px; font-size:11px; font-weight:700; color:var(--ink); font-variant-numeric:tabular-nums; margin:2px 3px 2px 0; }
+.cupom-chip small { font-size:9px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--ink-4); }
+.wk-cupons { font-size:10px; color:var(--ink-3); margin-top:4px; line-height:1.4; }
+.wk-cupons b { color:var(--ink); font-weight:700; }
 .form-hint { font-size:10px; font-weight:600; color:var(--ink-4); margin-left:6px; }
 .ic-hd-meta { font-size:11px; color:var(--ink-3); margin-top:3px; display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 .ic-hd-meta b { color:var(--ink-2); font-weight:700; }
@@ -959,9 +970,12 @@ tr:hover .row-del { opacity: 1; }
       <div class="form-group"><label class="form-label">@Handle</label><input class="form-input" id="f-handle" placeholder="@handle"></div>
       <div class="form-group"><label class="form-label">Link do Perfil</label><input class="form-input" id="f-link" type="url" placeholder="https://instagram.com/..."></div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Cupom</label><input class="form-input" id="f-cupom" placeholder="EX: INFLU15OFF"></div>
         <div class="form-group"><label class="form-label">Estado (UF)</label>
           <select class="form-select" id="f-estado"><option value="">—</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label">Cupons <span class="form-hint">um por campanha, com rótulo</span></label>
+        <div class="cupons-list" id="f-cupons"></div>
+        <button type="button" class="cupom-add" onclick="addCupomRow()" style="margin-top:6px">+ adicionar cupom</button>
       </div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">Seguidores</label><input class="form-input" id="f-seguidores" type="number" min="0" placeholder="Ex: 85000" oninput="sugerirTier()"></div>
@@ -1455,7 +1469,7 @@ function buildInfluCard(inf) {
       return '<div class="ic-sub"><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + 'º no ranking</small></div>'; }).join('') : '';
     body = '<div class="ic-stats">' +
       '<div class="ic-stat"><span>Total acumulado</span><b>' + fmt(total) + '</b><small><i class="rs-din">' + fmt(tot.totalDin) + '</i> R$ · <i class="rs-rcs">' + fmt(tot.totalRCS) + '</i> RCS</small></div>' +
-      '<div class="ic-stat"><span>Cupom</span><b>' + (inf.cupom || '—') + '</b></div>' +
+      '<div class="ic-stat"><span>Cupo' + (cuponsDe(inf).length > 1 ? 'ns' : 'm') + '</span><div style="margin-top:3px">' + cuponsChips(inf, '<b>—</b>') + '</div></div>' +
     '</div>' + (sub ? '<div class="ic-subs">' + sub + '</div>' : '<div class="ic-empty">Sem resultados fechados ainda — o score aparece quando a primeira semana for fechada.' + ((inf.mediaViews || inf.taxaEng || inf.cpmRef) ? ' Referências do perfil: ' + [inf.mediaViews ? fmtK(inf.mediaViews) + ' views/post' : '', inf.taxaEng ? fmtBR(inf.taxaEng,1) + '% engaj.' : '', inf.cpmRef ? 'CPM ' + fmtMoney2(inf.cpmRef) : ''].filter(Boolean).join(' · ') : '') + '</div>');
   } else if (tab === 'performance') {
     var view = influPerfView[inf.id] || 'mes';
@@ -1511,6 +1525,7 @@ function buildInfluCard(inf) {
     body = '<div class="ic-prof">' +
       f('Perfil', inf.link ? '<a class="influ-handle" href="' + inf.link + '" target="_blank">' + inf.handle + ' ↗</a>' : inf.handle) +
       f('Estado', inf.estado) +
+      f('Cupons', cuponsDe(inf).length ? cuponsChips(inf) : '') +
       f('Seguidores', inf.seguidores ? fmtNum(inf.seguidores) : '') +
       f('Tier', tam ? tam.label + ' <small style="color:var(--ink-3);font-weight:500">' + tam.faixa + '</small>' : '') +
       f('Média de visualizações', inf.mediaViews ? fmtNum(inf.mediaViews) + ' <small style="color:var(--ink-3);font-weight:500">por post</small>' : '') +
@@ -1579,7 +1594,7 @@ function openInfluModal(id) {
       document.getElementById('f-nome').value = inf.nome;
       document.getElementById('f-handle').value = inf.handle;
       document.getElementById('f-link').value = inf.link;
-      document.getElementById('f-cupom').value = inf.cupom;
+      document.getElementById('f-cupons').innerHTML = ''; cuponsDe(inf).forEach(addCupomRow);
       document.getElementById('f-tamanho').value = inf.tamanho || '';
       document.getElementById('f-estado').value = inf.estado || '';
       document.getElementById('f-seguidores').value = inf.seguidores || '';
@@ -1592,7 +1607,8 @@ function openInfluModal(id) {
       document.getElementById('f-porque').value = inf.porque || '';
     }
   } else {
-    ['f-nome','f-handle','f-link','f-cupom','f-tamanho','f-estado','f-seguidores','f-mediaviews','f-taxaeng','f-audloc','f-faixa','f-escopo','f-cpmref','f-porque'].forEach(id => document.getElementById(id).value = '');
+    ['f-nome','f-handle','f-link','f-tamanho','f-estado','f-seguidores','f-mediaviews','f-taxaeng','f-audloc','f-faixa','f-escopo','f-cpmref','f-porque'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('f-cupons').innerHTML = '';
   }
   sugerirTier();
   document.getElementById('influ-modal').classList.add('open');
@@ -1611,6 +1627,44 @@ function sugerirTier() {
   if (t && !sel.value) sel.value = t;
   if (hint) hint.textContent = t ? 'sugerido pelos seguidores: ' + tamanhoInfo(t).label : '';
 }
+// ── CUPONS (vários por influenciador) ──
+// Formato: inf.cupons = [{ rotulo, codigo }]. O campo antigo inf.cupom vira o primeiro cupom.
+function cuponsDe(inf) {
+  if (!inf) return [];
+  if (Array.isArray(inf.cupons) && inf.cupons.length) return inf.cupons.filter(function(c) { return c && c.codigo; });
+  if (inf.cupom) return [{ rotulo: '', codigo: inf.cupom }];
+  return [];
+}
+function migrarCupons() {
+  influs.forEach(function(inf) {
+    if (!Array.isArray(inf.cupons)) inf.cupons = inf.cupom ? [{ rotulo: '', codigo: inf.cupom }] : [];
+  });
+}
+function cuponsChips(inf, vazio) {
+  var cs = cuponsDe(inf);
+  if (!cs.length) return vazio === undefined ? '<span style="color:var(--ink-4)">—</span>' : vazio;
+  return cs.map(function(c) { return '<span class="cupom-chip">' + (c.rotulo ? '<small>' + esc(c.rotulo) + '</small>' : '') + esc(c.codigo) + '</span>'; }).join('');
+}
+function cuponsTexto(inf) { return cuponsDe(inf).map(function(c) { return (c.rotulo ? c.rotulo + ': ' : '') + c.codigo; }).join(' · '); }
+function esc(t) { return String(t === undefined || t === null ? '' : t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function addCupomRow(c) {
+  c = c || { rotulo: '', codigo: '' };
+  var box = document.getElementById('f-cupons');
+  var div = document.createElement('div'); div.className = 'cupom-row';
+  div.innerHTML = '<input class="form-input cupom-rotulo" placeholder="Rótulo (ex: Campanha X)" value="' + esc(c.rotulo) + '">' +
+    '<input class="form-input cupom-codigo" placeholder="CÓDIGO (ex: INFLU15OFF)" value="' + esc(c.codigo) + '" style="text-transform:uppercase">' +
+    '<button type="button" class="cupom-del" title="Remover cupom" onclick="this.parentNode.remove()">✕</button>';
+  box.appendChild(div);
+  if (!c.codigo) setTimeout(function() { var i = div.querySelector('.cupom-rotulo'); if (i) i.focus(); }, 50);
+}
+function lerCupons() {
+  var out = [];
+  document.querySelectorAll('#f-cupons .cupom-row').forEach(function(r) {
+    var rot = r.querySelector('.cupom-rotulo').value.trim(), cod = r.querySelector('.cupom-codigo').value.trim().toUpperCase();
+    if (cod) out.push({ rotulo: rot, codigo: cod });
+  });
+  return out;
+}
 function nl2br(t) { return t ? String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').join('<br>') : ''; }
 function fmtK(n) { n = parseInt(n) || 0; if (n >= 1000000) return (n/1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'M'; if (n >= 1000) return (n/1000).toLocaleString('pt-BR', { maximumFractionDigits: n >= 100000 ? 0 : 1 }) + 'k'; return String(n); }
 function closeInfluModal() { document.getElementById('influ-modal').classList.remove('open'); }
@@ -1624,7 +1678,7 @@ function saveInflu() {
     id: influEditId || influIdCounter++,
     nome, handle: handle.startsWith('@') ? handle : '@' + handle,
     link: document.getElementById('f-link').value.trim(),
-    cupom: document.getElementById('f-cupom').value.trim(),
+    cupons: lerCupons(),
     tamanho: document.getElementById('f-tamanho').value || '',
     estado: document.getElementById('f-estado').value || '',
     seguidores: parseInt(document.getElementById('f-seguidores').value) || 0,
@@ -1637,6 +1691,7 @@ function saveInflu() {
     porque: document.getElementById('f-porque').value.trim(),
     brandFit: null,
   };
+  obj.cupom = obj.cupons.length ? obj.cupons[0].codigo : '';
   if (influEditId) {
     influs[influs.findIndex(i => i.id === influEditId)] = obj;
     showToast('Influenciador atualizado!', '✅', true);
@@ -2032,7 +2087,8 @@ function buildCampanhaBlockSemanal(mesId, c) {
     var semInflu = !r.influId && rowNegociada(r);
     return '<tr id="row-' + r.id + '">' +
       '<td class="wk-influ' + (semInflu ? ' wk-influ-falta' : '') + '"><select class="tbl-select' + (semInflu ? ' sel-falta' : '') + '" onchange="updateRow(\'' + mesId + '\',\'' + c.id + '\',\'' + r.id + '\',\'influId\',parseInt(this.value))"><option value="">— selecione —</option>' + opts + '</select>' +
-        (semInflu ? alertIcon('warn', 'Negociação sem influenciador selecionado — selecione para o resultado contar no ranking') : '') + '</td>' +
+        (semInflu ? alertIcon('warn', 'Negociação sem influenciador selecionado — selecione para o resultado contar no ranking') : '') +
+        (function() { var inf = influs.find(function(i) { return i.id === r.influId; }); var cs = cuponsDe(inf); return cs.length ? '<div class="wk-cupons">' + cs.map(function(c) { return (c.rotulo ? esc(c.rotulo) + ' ' : '') + '<b>' + esc(c.codigo) + '</b>'; }).join('<br>') + '</div>' : ''; })() + '</td>' +
       cells +
       '<td class="wk-tot" id="rowtot-' + r.id + '">' + rowTotalHTML(rowTotals(r), r) + '</td>' +
       '<td class="wk-res"><button id="rowres-' + r.id + '" class="res-btn res-' + st + '" ' + (st==='nada'?'disabled':'') + ' onclick="openResultadosModal(\'' + mesId + '\',\'' + c.id + '\',\'' + r.id + '\')">' + RESULT_LABEL[st] + '</button></td>' +
@@ -2240,7 +2296,7 @@ function importarBackup() {
       var add = 0, maxId = influs.reduce(function(m, i) { return Math.max(m, i.id); }, 0);
       d.influs.forEach(function(x) {
         if (influs.some(function(i) { return i.handle.toLowerCase() === String(x.handle).toLowerCase(); })) return;
-        maxId++; influs.push(Object.assign({ id: maxId, nome: x.nome, handle: x.handle, link: x.link || '', cupom: x.cupom || '', tamanho: x.tamanho || '' }, { estado: x.estado || '', seguidores: x.seguidores || 0, mediaViews: x.mediaViews || 0, taxaEng: x.taxaEng || 0, audLoc: x.audLoc || '', faixaEtaria: x.faixaEtaria || '', escopo: x.escopo || '', cpmRef: x.cpmRef || 0, porque: x.porque || '' })); add++;
+        maxId++; influs.push(Object.assign({ id: maxId, nome: x.nome, handle: x.handle, link: x.link || '', cupom: x.cupom || '', cupons: Array.isArray(x.cupons) ? x.cupons : (x.cupom ? [{ rotulo: '', codigo: x.cupom }] : []), tamanho: x.tamanho || '' }, { estado: x.estado || '', seguidores: x.seguidores || 0, mediaViews: x.mediaViews || 0, taxaEng: x.taxaEng || 0, audLoc: x.audLoc || '', faixaEtaria: x.faixaEtaria || '', escopo: x.escopo || '', cpmRef: x.cpmRef || 0, porque: x.porque || '' })); add++;
       });
       influIdCounter = maxId + 1;
       renderInfluGrid(); scheduleSave(); closeBackupModal();
@@ -2791,7 +2847,7 @@ function renderRelatorio() {
       wt.st += parseInt(s.stories)||0; wt.fd += parseInt(s.feed)||0; wt.inv += m.inv;
       if (x.ok) { wt.nRes++; wt.views += m.views; wt.eng += m.eng; wt.vendas += m.vendas||0; wt.invRes += m.inv; }
       var influ = x.inf
-        ? '<div class="rep-influ">' + (x.inf.link ? '<a href="' + x.inf.link + '" target="_blank" rel="noopener">' + x.inf.handle + ' ↗</a>' : '<b>' + x.inf.handle + '</b>') + '<small>' + x.inf.nome + (x.inf.cupom ? ' · cupom ' + x.inf.cupom : '') + '</small></div>'
+        ? '<div class="rep-influ">' + (x.inf.link ? '<a href="' + x.inf.link + '" target="_blank" rel="noopener">' + x.inf.handle + ' ↗</a>' : '<b>' + x.inf.handle + '</b>') + '<small>' + x.inf.nome + (cuponsDe(x.inf).length ? ' · ' + esc(cuponsTexto(x.inf)) : '') + '</small></div>'
         : '<span style="color:#92400E;font-weight:700">⚠️ sem influenciador</span>';
       var res = function(v) { return x.ok ? v : '<span style="color:var(--ink-4)">—</span>'; };
       return '<tr>' +
@@ -3503,7 +3559,7 @@ function renderInfluList() {
     <th class="${thCls('estado')}" onclick="sortInfluList('estado')">UF ${arrow('estado')}</th>
     <th class="${thCls('seguidores')}" onclick="sortInfluList('seguidores')">Seguidores ${arrow('seguidores')}</th>
     <th class="${thCls('tier')}" onclick="sortInfluList('tier')">Tier ${arrow('tier')}</th>
-    <th>Cupom</th>
+    <th>Cupons</th>
     <th class="${thCls('escopo')}" onclick="sortInfluList('escopo')">Escopo ${arrow('escopo')}</th>
     <th class="${thCls('mediaViews')} num" onclick="sortInfluList('mediaViews')">Média views ${arrow('mediaViews')}</th>
     <th class="${thCls('taxaEng')} num" onclick="sortInfluList('taxaEng')">Taxa engaj. ${arrow('taxaEng')}</th>
@@ -3536,7 +3592,7 @@ function renderInfluList() {
       <td style="font-size:12px;font-weight:600">${inf.estado||'<span style="color:var(--ink-4)">—</span>'}</td>
       <td style="font-size:12px;font-weight:600;font-variant-numeric:tabular-nums">${inf.seguidores ? fmtK(inf.seguidores) : '<span style="color:var(--ink-4)">—</span>'}</td>
       <td>${tamanhoInfo(inf.tamanho) ? '<span class="ic-size ic-size-' + inf.tamanho + '">' + tamanhoInfo(inf.tamanho).label + '</span>' : '<span style="color:var(--ink-4)">—</span>'}</td>
-      <td style="font-size:12px;font-weight:600;color:var(--ink-3)">${inf.cupom||'—'}</td>
+      <td style="font-size:12px;min-width:140px">${cuponsChips(inf)}</td>
       <td class="il-wrap">${inf.escopo || '<span style="color:var(--ink-4)">—</span>'}</td>
       <td class="num" style="font-variant-numeric:tabular-nums">${inf.mediaViews ? fmtNum(inf.mediaViews) : '<span style="color:var(--ink-4)">—</span>'}</td>
       <td class="num" style="font-variant-numeric:tabular-nums">${inf.taxaEng ? fmtBR(inf.taxaEng,2) + '%' : '<span style="color:var(--ink-4)">—</span>'}</td>
@@ -4111,6 +4167,7 @@ function loadFromFirestore() {
       if (d.campanhasCatalogo) campanhasCatalogo = d.campanhasCatalogo;
       sanitizeIds();
       migrarCatalogo();
+      migrarCupons();
       if (d.scoreConfig) { scoreConfig = Object.assign({}, scoreConfig, d.scoreConfig); if (d.scoreConfig.cpm === undefined) scoreConfig.cpm = 0; }
       Object.keys(_defaultCampanhas).forEach(function(k) { if (!campanhas[k]) campanhas[k] = _defaultCampanhas[k]; if (!infoBlocks[k]) infoBlocks[k] = {editorias:[],acoes:[]}; });
       activeMeses.forEach(function(m) {
