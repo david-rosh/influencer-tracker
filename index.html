@@ -3932,6 +3932,10 @@ var firebaseConfig = {
 firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
 var auth = firebase.auth();
+// Versão e documento de dados. A V3 grava em data/v3; na primeira abertura copia data/v2.
+var APP_VERSION = 'v3.0 (teste)';
+var DATA_DOC = 'v3';
+var DATA_DOC_ORIGEM = 'v2';
 var currentUser = null;
 var currentUserRole = null;
 
@@ -4057,7 +4061,7 @@ function saveNow() {
   setSaveStatus('saving', 'Salvando…');
   var payload = JSON.parse(JSON.stringify(snapshotParaSalvar()));
   payload.updatedAt = firebase.firestore.FieldValue.serverTimestamp();
-  return db.collection('data').doc('v2').set(payload).then(function() {
+  return db.collection('data').doc(DATA_DOC).set(payload).then(function() {
     saveInFlight = false; lastSavedAt = new Date();
     setSaveStatus('ok', 'Salvo ' + lastSavedAt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }));
     if (savePending) scheduleSave();
@@ -4082,7 +4086,19 @@ document.addEventListener('visibilitychange', function() { if (document.visibili
 setInterval(function() { if (savePending && !saveInFlight) saveNow(); }, 20000);
 
 function loadFromFirestore() {
-  db.collection('data').doc('v2').get().then(function(doc) {
+  db.collection('data').doc(DATA_DOC).get().then(function(doc) {
+    if (doc.exists) return doc;
+    if (!DATA_DOC_ORIGEM) return doc;
+    // Primeira abertura desta versão: copia os dados da versão anterior
+    return db.collection('data').doc(DATA_DOC_ORIGEM).get().then(function(orig) {
+      if (!orig.exists) return doc;
+      var copia = orig.data(); copia.copiadoDe = DATA_DOC_ORIGEM; copia.copiadoEm = new Date().toISOString();
+      return db.collection('data').doc(DATA_DOC).set(copia).then(function() {
+        showToast('Base copiada de ' + DATA_DOC_ORIGEM + ' para ' + DATA_DOC, '📋', true);
+        return { exists: true, data: function() { return copia; } };
+      });
+    });
+  }).then(function(doc) {
     if (doc.exists) {
       var d = doc.data();
       if (d.influs) { influs = d.influs; influIdCounter = influs.reduce(function(m, i) { return Math.max(m, i.id || 0); }, 0) + 1; }
@@ -4119,6 +4135,12 @@ function initApp() {
   // Month select now handled by mes-tab-selector inside the page
   // Indicador de salvamento
   var ha00 = document.querySelector('.header-actions');
+  if (ha00 && !document.getElementById('appVersion')) {
+    var vb = document.createElement('span'); vb.id = 'appVersion'; vb.textContent = APP_VERSION;
+    vb.style.cssText = 'font-size:10px;font-weight:700;color:#9CA3AF;border:1px solid #374151;border-radius:999px;padding:2px 8px;letter-spacing:.02em';
+    vb.title = 'Dados: data/' + DATA_DOC;
+    ha00.insertBefore(vb, ha00.firstChild);
+  }
   if (ha00 && !document.getElementById('saveStatus')) {
     var ss = document.createElement('span'); ss.id = 'saveStatus'; ss.className = 'save-status ok'; ss.textContent = 'Tudo salvo';
     ha00.insertBefore(ss, ha00.firstChild);
