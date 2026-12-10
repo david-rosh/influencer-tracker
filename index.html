@@ -378,7 +378,7 @@ tr:hover .row-del { opacity: 1; }
 .alert-ico { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:50%; font-size:10px; font-weight:900; line-height:1; cursor:help; position:relative; flex:none; }
 .alert-warn { background:#F59E0B; color:#fff; }
 .alert-ok { background:#16A34A; color:#fff; }
-#globalTip { position:fixed; background:var(--ink); color:#fff; font-size:11px; font-weight:500; line-height:1.35; padding:7px 10px; border-radius:7px; max-width:280px; opacity:0; pointer-events:none; transition:opacity .12s; z-index:9999; box-shadow:0 4px 14px rgba(0,0,0,.18); }
+#globalTip { position:fixed; background:var(--ink); color:#fff; font-size:11px; font-weight:500; line-height:1.35; padding:7px 10px; border-radius:7px; max-width:280px; opacity:0; pointer-events:none; transition:opacity .12s; z-index:9999; box-shadow:0 4px 14px rgba(0,0,0,.18);  white-space:pre-line; }
 #globalTip.show { opacity:1; }
 .rs { position:relative; }
 .rs > .alert-ico { position:absolute; top:-6px; right:-6px; z-index:2; box-shadow:0 0 0 2px var(--white); }
@@ -509,6 +509,7 @@ tr:hover .row-del { opacity: 1; }
 #influ-modal .modal { max-width: 620px; }
 .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 #influ-modal textarea.form-input { resize:vertical; font-family:'Albert Sans',sans-serif; line-height:1.4; }
+.chip-rateio { display:block; font-size:9px; font-weight:700; color:#B45309; letter-spacing:.03em; margin-top:2px; }
 .conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
@@ -746,7 +747,7 @@ tr:hover .row-del { opacity: 1; }
 <!-- PAGE: FLUXO DE PAGAMENTOS -->
 <div class="page" id="page-fluxo">
   <div class="page-title">Fluxo de Pagamentos</div>
-  <div class="page-sub">Pagamentos consolidados por influenciador · regra: mês da postagem + 2 meses</div>
+  <div class="page-sub">Pagamentos consolidados por influenciador · competência pelo <b>mês civil</b> da postagem, pagamento na competência + 2 meses · semanas que cruzam dois meses são rateadas por dia (ex.: 28/09 a 04/10 → 3/7 em setembro e 4/7 em outubro)</div>
   <div class="fluxo-cards" id="fluxo-cards"></div>
   <div class="fluxo-table-wrap">
     <table class="fluxo-table">
@@ -3709,19 +3710,44 @@ function mesKey(mes, ano) {
 }
 
 
-function payAllMonth(mk) {
-  var ids = [];
+// Dados do fluxo: valor em dinheiro por influenciador e por mês de pagamento.
+// Competência = mês civil. Semanas ISO que cruzam dois meses são rateadas por dia (din ÷ 7 por dia).
+function fluxoDados() {
+  var influData = {}, compMesMap = {}, detalhes = {};
+  var add = function(influId, compMes, compAno, valor, det) {
+    var sh = addMeses(compMes, compAno, 2); var key = mesKey(sh.mes, sh.ano);
+    if (!compMesMap[key]) compMesMap[key] = { compMes: compMes, compAno: compAno, pagMes: sh.mes, pagAno: sh.ano };
+    if (!influData[influId]) influData[influId] = {};
+    influData[influId][key] = (influData[influId][key] || 0) + valor;
+    if (det) { if (!detalhes[influId]) detalhes[influId] = {}; if (!detalhes[influId][key]) detalhes[influId][key] = []; detalhes[influId][key].push(det); }
+  };
   activeMeses.forEach(function(mesId) {
     var mes = getMesNum(mesId), ano = getMesAno(mesId);
-    var shifted = addMeses(mes, ano, 2);
-    if (mesKey(shifted.mes, shifted.ano) === mk) {
-      (campanhas[mesId]||[]).forEach(function(c) {
-        c.rows.forEach(function(r) {
-          if (r.influId && rowTotals(r).din > 0) ids.push(r.influId);
+    (campanhas[mesId] || []).forEach(function(c) {
+      c.rows.forEach(function(r) {
+        if (!r.influId) return;
+        if (!r.semanas) { var d0 = rowTotals(r).din; if (d0) add(r.influId, mes, ano, d0, null); return; }
+        getWeeks(mesId).forEach(function(w) {
+          var s = r.semanas[w.n]; var din = s ? (parseFloat(s.din) || 0) : 0; if (!din) return;
+          // dias da semana por mês civil
+          var porMes = {};
+          for (var d = 0; d < 7; d++) { var dt = new Date(w.ini); dt.setDate(w.ini.getDate() + d); var k = mesKey(dt.getMonth() + 1, dt.getFullYear()); if (!porMes[k]) porMes[k] = { mes: dt.getMonth() + 1, ano: dt.getFullYear(), dias: 0 }; porMes[k].dias++; }
+          var ks = Object.keys(porMes);
+          ks.forEach(function(k) {
+            var pm = porMes[k]; var v = ks.length === 1 ? din : din * pm.dias / 7;
+            add(r.influId, pm.mes, pm.ano, v, ks.length > 1 ? { camp: c.nome, semana: 'S' + w.n + ' ' + getMesLabel(mesId).slice(0, 3), periodo: fmtDM(w.ini) + '–' + fmtDM(w.fim), dias: pm.dias, valor: v, total: din } : null);
+          });
         });
       });
-    }
+    });
   });
+  return { influData: influData, compMesMap: compMesMap, detalhes: detalhes };
+}
+
+function payAllMonth(mk) {
+  var ids = [];
+  var FD = fluxoDados();
+  Object.keys(FD.influData).forEach(function(iid) { if (FD.influData[iid][mk] > 0) ids.push(parseInt(iid)); });
   // Check if all already paid
   var allPaid = ids.length > 0 && ids.every(function(iid) { return pagamentos[iid] && pagamentos[iid][mk]; });
   ids.forEach(function(iid) {
@@ -3734,25 +3760,8 @@ function payAllMonth(mk) {
 }
 
 function renderFluxo() {
-  var influData = {};
-  var compMesMap = {};
-
-  activeMeses.forEach(function(mesId) {
-    var mes = getMesNum(mesId), ano = getMesAno(mesId);
-    var shifted = addMeses(mes, ano, 2);
-    var pm = shifted.mes, pa = shifted.ano;
-    var key = mesKey(pm, pa);
-    if (!compMesMap[key]) compMesMap[key] = { compMes: mes, compAno: ano, pagMes: pm, pagAno: pa };
-    (campanhas[mesId] || []).forEach(function(c) {
-      c.rows.forEach(function(r) {
-        var _din = rowTotals(r).din;
-        if (!r.influId || !_din) return;
-        if (!influData[r.influId]) influData[r.influId] = {};
-        if (!influData[r.influId][key]) influData[r.influId][key] = 0;
-        influData[r.influId][key] += _din;
-      });
-    });
-  });
+  var FD = fluxoDados();
+  var influData = FD.influData, compMesMap = FD.compMesMap, detalhes = FD.detalhes;
 
   var pagMeses = Object.keys(compMesMap).sort().map(function(key) {
     var c = compMesMap[key];
@@ -3896,7 +3905,10 @@ function renderFluxo() {
         if (pago) rowPago += val; else rowAberto += val;
         var chip = document.createElement('div');
         chip.className = 'payment-chip' + (pago ? ' pago' : '');
-        chip.innerHTML = '<span class="chip-val">' + fmt(val) + '</span><span class="chip-label">' + (pago ? '✓ Pago' : 'Marcar pago') + '</span>';
+        var dets = (detalhes[iid] && detalhes[iid][pm.key]) || [];
+        var rateioTxt = dets.length ? '<span class="chip-rateio">⇄ rateio</span>' : '';
+        chip.innerHTML = '<span class="chip-val">' + fmt(val) + '</span><span class="chip-label">' + (pago ? '✓ Pago' : 'Marcar pago') + '</span>' + rateioTxt;
+        if (dets.length) chip.dataset.tip = 'Inclui rateio por dia:\n' + dets.map(function(d) { return '• ' + d.semana + ' (' + d.periodo + ') · ' + d.camp + ': ' + d.dias + '/7 dias → ' + fmt(d.valor) + ' de ' + fmt(d.total); }).join('\n');
         chip.addEventListener('click', (function(id, key) { return function() { togglePagamento(id, key); }; })(iid, pm.key));
         td.appendChild(chip);
       }
