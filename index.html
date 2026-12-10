@@ -554,6 +554,58 @@ tr:hover .row-del { opacity: 1; }
 .cal-list .mono { font-variant-numeric:tabular-nums; }
 .cal-list .cl-sem { color:var(--ink-4); }
 .wk-cal.detalhe { border-color:#C7D2FE; }
+/* Curadoria / Score FIT */
+.fit-chip { display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; letter-spacing:.03em; padding:3px 8px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink-3); cursor:help; white-space:nowrap; }
+.fit-chip b { font-weight:800; font-variant-numeric:tabular-nums; }
+.fit-prioridade { background:#DCFCE7; color:#166534; border-color:#BBF7D0; }
+.fit-avaliar { background:#FEF3C7; color:#92400E; border-color:#FDE68A; }
+.fit-baixa { background:#FEE2E2; color:#991B1B; border-color:#FECACA; }
+.fit-incompleto { border-style:dashed; }
+.st-pill { display:inline-flex; align-items:center; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 8px; border-radius:999px; border:1px solid transparent; }
+.st-analise { background:#EFF6FF; color:#1E40AF; border-color:#BFDBFE; } .st-aprovado { background:#ECFDF5; color:#065F46; border-color:#A7F3D0; } .st-contratado { background:var(--ink); color:#fff; } .st-descartado { background:var(--surface); color:var(--ink-4); border-color:var(--border); text-decoration:line-through; }
+.cur-cards { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:18px; }
+.cur-card { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:14px 16px; cursor:pointer; transition:border-color .12s; }
+.cur-card:hover, .cur-card.on { border-color:var(--ink); }
+.cur-card span { display:block; font-size:10px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-4); }
+.cur-card b { display:block; font-size:22px; font-weight:800; margin-top:2px; }
+.cur-toolbar { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.cur-toolbar .form-input { width:220px; margin:0; padding:7px 10px; font-size:12px; }
+.cur-wrap { background:var(--white); border:1px solid var(--border); border-radius:12px; overflow:auto; margin-bottom:20px; }
+.cur-tbl { width:100%; border-collapse:collapse; font-size:12px; min-width:1200px; }
+.cur-tbl th { text-align:left; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-4); padding:9px 10px; border-bottom:1px solid var(--border); background:var(--bg); white-space:nowrap; cursor:pointer; user-select:none; }
+.cur-tbl th.num, .cur-tbl td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.cur-tbl th.grp, .cur-tbl td.grp { border-left:1px solid var(--border); }
+.cur-tbl th.on { color:var(--ink); }
+.cur-tbl td { padding:8px 10px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.cur-tbl tr:last-child td { border-bottom:none; }
+.cur-tbl tr:hover td { background:#FAFAF8; }
+.cur-tbl td.nome { cursor:pointer; min-width:170px; }
+.cur-tbl td.nome b { display:block; font-weight:800; }
+.cur-tbl td.nome small { color:var(--ink-3); }
+.cur-tbl .perf { font-weight:800; }
+.perf-up { color:#166534; } .perf-down { color:#991B1B; } .perf-mid { color:var(--ink-2); }
+.cur-tbl .vz { color:var(--ink-4); }
+.cur-tbl select.st-sel { font-size:11px; font-weight:700; padding:4px 6px; border-radius:8px; border:1px solid var(--border); background:var(--white); font-family:inherit; color:var(--ink); }
+.cur-tbl select.st-sel.st-analise { color:#1E40AF; border-color:#BFDBFE; background:#EFF6FF; } .cur-tbl select.st-sel.st-aprovado { color:#065F46; border-color:#A7F3D0; background:#ECFDF5; } .cur-tbl select.st-sel.st-contratado { color:#fff; background:var(--ink); border-color:var(--ink); } .cur-tbl select.st-sel.st-descartado { color:var(--ink-4); text-decoration:none; }
+.cur-group-hd { display:flex; align-items:center; gap:10px; margin:18px 0 8px; font-size:14px; font-weight:800; }
+.cur-group-hd small { font-weight:600; color:var(--ink-3); font-size:11px; }
+.cur-rule { background:var(--white); border:1px solid var(--border); border-radius:12px; padding:14px 16px; font-size:12px; color:var(--ink-2); margin-bottom:16px; line-height:1.55; }
+.cur-rule b { color:var(--ink); }
+.cur-rule code { background:var(--bg); padding:1px 6px; border-radius:5px; font-family:inherit; font-weight:700; color:var(--ink); }
+.cat-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.cat-chip { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; padding:5px 10px; border:1.5px solid var(--border); border-radius:999px; cursor:pointer; user-select:none; }
+.cat-chip input { display:none; }
+.cat-chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+.nota-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+.nota-grid label { display:flex; flex-direction:column; gap:4px; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-4); }
+.nota-grid label i { font-style:normal; font-weight:600; text-transform:none; letter-spacing:0; color:var(--ink-3); }
+.nota-grid select { font-family:inherit; font-size:13px; font-weight:700; padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--white); }
+.fit-preview { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; background:var(--ink); color:#fff; border-radius:10px; padding:12px 14px; margin-top:12px; }
+.fit-preview span { display:block; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#9CA3AF; }
+.fit-preview b { display:block; font-size:15px; font-weight:800; margin-top:2px; font-variant-numeric:tabular-nums; }
+.modal-sec { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-4); margin:18px 0 10px; display:flex; align-items:center; gap:8px; }
+.modal-sec:after { content:''; flex:1; height:1px; background:var(--border); }
+.influ-status-seg { margin-right:8px; }
 .conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
@@ -744,6 +796,7 @@ tr:hover .row-del { opacity: 1; }
 
 <div class="tabs-bar" id="tabsBar">
   <div class="tab active" data-tab="cadastro" onclick="showTab('cadastro', this)">Influenciadores</div>
+  <div class="tab" data-tab="curadoria" onclick="showTab('curadoria', this)">Curadoria</div>
   <div class="tab" id="tabGestao" data-tab="mes" onclick="showTab('mes', this)">Gestão de Postagens</div>
   <div class="tab" data-tab="campanhas" onclick="showTab('campanhas', this)">Campanhas</div>
   <div class="tab" data-tab="performance" onclick="showTab('performance', this)">Performance</div>
@@ -760,6 +813,7 @@ tr:hover .row-del { opacity: 1; }
   <div class="section-hd">
     <div class="section-title">Cadastrados</div>
     <div style="display:flex;align-items:center;gap:8px">
+      <div class="seg seg-sm influ-status-seg" id="influStatusSeg"></div>
       <div class="view-toggle">
         <button class="view-btn active" id="btn-view-cards" onclick="setInfluView('cards')" title="Visualizar em cards">⊞</button>
         <button class="view-btn" id="btn-view-list" onclick="setInfluView('list')" title="Visualizar em lista">☰</button>
@@ -778,6 +832,33 @@ tr:hover .row-del { opacity: 1; }
   </div>
 </div>
 
+
+<!-- PAGE: CURADORIA -->
+<div class="page" id="page-curadoria">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+    <div><div class="page-title">Curadoria</div><div class="page-sub">Base de nomes analisados, com Score FIT e classificação · visão geral ou por campanha</div></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-ghost btn-sm" onclick="var r=document.getElementById('curRule');r.style.display=r.style.display==='none'?'':'none'">Como é calculado</button>
+      <button class="btn btn-primary btn-sm" onclick="openInfluModal(null, 'analise')">+ Novo nome para análise</button>
+    </div>
+  </div>
+  <div class="cur-rule" id="curRule" style="display:none;margin-top:14px">
+    <b>Dados de entrada</b> (no cadastro do influenciador): média de views e taxa de engajamento dos últimos 3 meses (Sprout), média de views e de engajamento dos <b>creators similares</b> (Sprout), orçamento, escopo, audiência e as notas manuais de 1 a 5.<br>
+    <b>Cálculos</b>: <code>CPM = orçamento ÷ média de views × 1.000</code> · <code>Performance de views = views do creator ÷ views dos similares</code> · <code>Performance de engajamento = engajamento do creator ÷ engajamento dos similares</code> (100% = média de mercado).<br>
+    <b>Nota de aderência</b> (1 a 5, manual): média ponderada de views 25%, engajamento 20%, aderência qualitativa a marca, conteúdo e audiência 40% e eficiência de CPM 15%. Notas não preenchidas ficam de fora e os pesos são redistribuídos.<br>
+    <b>Score FIT</b> = <code>40% × performance de views + 30% × performance de engajamento + 30% × (nota de aderência ÷ 5)</code> · <b>Classificação</b>: 1,30 ou mais <span class="fit-chip fit-prioridade">Prioridade</span> · 1,00 a 1,29 <span class="fit-chip fit-avaliar">Avaliar</span> · abaixo de 1,00 <span class="fit-chip fit-baixa">Baixa prioridade</span>.
+  </div>
+  <div class="cur-cards" id="curCards" style="margin-top:16px"></div>
+  <div class="cur-toolbar">
+    <input class="form-input" id="curBusca" placeholder="Buscar nome, @handle ou escopo" oninput="renderCuradoria()">
+    <label class="sort-wrap"><span>Campanha</span><select class="sort-select" id="curCamp" onchange="renderCuradoria()"><option value="">Todas</option></select></label>
+    <label class="sort-wrap"><span>Status</span><select class="sort-select" id="curStatus" onchange="renderCuradoria()"><option value="">Todos menos descartados</option><option value="analise">Em análise</option><option value="aprovado">Aprovado</option><option value="contratado">Contratado</option><option value="descartado">Descartado</option><option value="*">Todos</option></select></label>
+    <label class="sort-wrap"><span>Classificação</span><select class="sort-select" id="curClasse" onchange="renderCuradoria()"><option value="">Todas</option><option value="prioridade">Prioridade</option><option value="avaliar">Avaliar</option><option value="baixa">Baixa prioridade</option><option value="incompleto">Dados incompletos</option></select></label>
+    <div class="seg seg-sm" style="margin-left:auto"><button class="seg-btn active" data-curv="geral" onclick="setCurView('geral')">Visão geral</button><button class="seg-btn" data-curv="campanha" onclick="setCurView('campanha')">Por campanha</button></div>
+    <button class="btn btn-outline btn-sm" onclick="exportarCuradoriaCSV()" data-tip="Baixa a base filtrada em CSV">⬇ CSV</button>
+  </div>
+  <div id="curBody"></div>
+</div>
 
 <div class="page" id="page-mes">
   <div class="mes-tab-selector" id="mesTabSelector">
@@ -1053,8 +1134,8 @@ tr:hover .row-del { opacity: 1; }
           </select></div>
       </div>
       <div class="form-row">
-        <div class="form-group"><label class="form-label">Média de visualizações</label><input class="form-input" id="f-mediaviews" type="number" min="0" placeholder="por post"></div>
-        <div class="form-group"><label class="form-label">Taxa de engajamento (%)</label><input class="form-input" id="f-taxaeng" type="number" min="0" step="0.1" placeholder="Ex: 4,5"></div>
+        <div class="form-group"><label class="form-label">Média de visualizações</label><input class="form-input" id="f-mediaviews" type="number" min="0" placeholder="por post" oninput="fitPreview()"></div>
+        <div class="form-group"><label class="form-label">Taxa de engajamento (%)</label><input class="form-input" id="f-taxaeng" type="number" min="0" step="0.1" placeholder="Ex: 4,5" oninput="fitPreview()"></div>
       </div>
       <div class="form-row">
         <div class="form-group"><label class="form-label">Localização da audiência <span class="form-hint">uma por linha</span></label><textarea class="form-input" id="f-audloc" rows="3" placeholder="Rio de Janeiro, Brazil 45%&#10;Duque de Caxias, Brazil 5%"></textarea></div>
@@ -1065,7 +1146,27 @@ tr:hover .row-del { opacity: 1; }
         <div class="form-group"><label class="form-label">CPM de referência (R$)</label><input class="form-input" id="f-cpmref" type="number" min="0" step="0.01" placeholder="Ex: 12,50"></div>
       </div>
       <div class="form-group"><label class="form-label">Por que esse influenciador <span class="form-hint">justificativa / observações</span></label><textarea class="form-input" id="f-porque" rows="2" placeholder="Ex: foco em turismo e gastronomia, audiência concentrada no RJ, maior taxa de engajamento entre os selecionados"></textarea></div>
-      <div class="form-group" style="opacity:.55"><label class="form-label">Brand Fit Score <span class="form-hint">em breve · regra a definir</span></label><input class="form-input" disabled placeholder="Calculado automaticamente no futuro"></div>
+      <div class="modal-sec">Curadoria e Score FIT</div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Status na base</label>
+          <select class="form-select" id="f-status"><option value="analise">Em análise</option><option value="aprovado">Aprovado</option><option value="contratado">Contratado</option><option value="descartado">Descartado</option></select></div>
+        <div class="form-group"><label class="form-label">Orçamento proposto (R$) <span class="form-hint">para o CPM da curadoria</span></label><input class="form-input" id="f-orcamento" type="number" min="0" step="0.01" placeholder="Ex: 5000" oninput="fitPreview()"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Campanhas em avaliação <span class="form-hint">para a visão por campanha</span></label><div class="cat-chips" id="f-cats"></div></div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Média de views dos similares <span class="form-hint">Sprout</span></label><input class="form-input" id="f-refviews" type="number" min="0" placeholder="por post" oninput="fitPreview()"></div>
+        <div class="form-group"><label class="form-label">Taxa de engajamento dos similares (%) <span class="form-hint">Sprout</span></label><input class="form-input" id="f-refeng" type="number" min="0" step="0.1" placeholder="Ex: 3,2" oninput="fitPreview()"></div>
+      </div>
+      <div class="form-group"><label class="form-label">Nota de aderência <span class="form-hint">1 a 5 · pesos 25 / 20 / 40 / 15</span></label>
+        <div class="nota-grid">
+          <label>Views <i>25%</i><select id="f-nota-views" onchange="fitPreview()"></select></label>
+          <label>Engajamento <i>20%</i><select id="f-nota-eng" onchange="fitPreview()"></select></label>
+          <label>Qualitativa <i>40% · marca, conteúdo, audiência</i><select id="f-nota-qual" onchange="fitPreview()"></select></label>
+          <label>Eficiência CPM <i>15%</i><select id="f-nota-cpm" onchange="fitPreview()"></select></label>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label">Observações da curadoria</label><textarea class="form-input" id="f-curobs" rows="2" placeholder="Ex: já fez ação com concorrente em 2025; avaliar exclusividade"></textarea></div>
+      <div class="fit-preview" id="fitPreview"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-ghost" onclick="closeInfluModal()">Cancelar</button>
@@ -1299,6 +1400,8 @@ function showTab(tabId, el) {
     if (el) el.classList.add('active');
     if (tabId === 'cadastro') {
       renderInfluGrid();
+    } else if (tabId === 'curadoria') {
+      renderCuradoria();
     } else if (tabId === 'fluxo') {
       renderFluxo();
     } else if (tabId === 'calendario') {
@@ -1597,7 +1700,7 @@ function buildInfluCard(inf) {
       f('CPM de referência', inf.cpmRef ? fmtMoney2(inf.cpmRef) : '') +
       f('Escopo', inf.escopo, true) +
       f('Por que esse influenciador', nl2br(inf.porque), true) +
-      f('Brand Fit Score', '', true, '<span class="bf-chip">em breve · regra a definir</span>') +
+      (function() { var ft = calcFit(inf), cu = curDe(inf); return f('Score FIT', ft.completo ? fitChip(inf) + ' <small style="color:var(--ink-3);font-weight:500">views ' + fmtPct(ft.perfViews, 0) + ' · engaj. ' + fmtPct(ft.perfEng, 0) + ' da média dos similares · aderência ' + fmtFit(ft.nota) + '/5' + (ft.cpm !== null ? ' · CPM curadoria ' + fmtMoney2(ft.cpm) : '') + '</small>' : '', true, '<span class="fit-chip fit-incompleto">incompleto · falta ' + ft.faltam.join(', ') + '</span>'); })() +
     '</div>';
   }
   var tabBtn = function(id, label) { return '<button class="ic-tab' + (tab === id ? ' active' : '') + '" onclick="setInfluCardTab(' + inf.id + ',\'' + id + '\')">' + label + '</button>'; };
@@ -1606,7 +1709,7 @@ function buildInfluCard(inf) {
       '<div class="influ-avatar">' + ini + '</div>' +
       '<div class="influ-info"><div class="influ-name">' + inf.nome + '</div><a class="influ-handle" href="' + (inf.link||'#') + '" target="_blank">' + inf.handle + '</a>' +
         '<div class="ic-tags">' + (tam ? '<span class="ic-size ic-size-' + tam.id + '" data-tip="' + tam.faixa + ' seguidores">' + tam.label + '</span>' : '<span class="ic-size ic-size-none" data-tip="Defina o tier em Editar">tier não informado</span>') +
-          '<span class="bf-chip" data-tip="Brand Fit Score: índice a ser definido. A regra de cálculo será configurada em breve.">Brand Fit <b>—</b></span></div>' +
+          fitChip(inf, true) + ((inf.status || 'contratado') !== 'contratado' ? statusPill(inf.status) : '') + '</div>' +
         '<div class="ic-hd-meta">' + (inf.seguidores ? '<b>' + fmtK(inf.seguidores) + '</b> seguidores' : '<span style="color:var(--ink-4)">seguidores não informados</span>') + (inf.estado ? ' · <b>' + inf.estado + '</b>' : '') + (inf.escopo ? ' · ' + inf.escopo : '') + '</div>' +
       '</div>' + medal +
     '</div>' +
@@ -1622,11 +1725,13 @@ function buildInfluCard(inf) {
 function renderInfluGrid() {
   const grid = document.getElementById('influ-grid');
   window._scoreMap = calcInfluencerScores().map;
-  if (!influs.length) {
-    grid.innerHTML = '<div class="empty-info" style="grid-column:1/-1;background:var(--white);border:1px solid var(--border);border-radius:12px">Nenhum influenciador cadastrado. Clique em "+ Cadastrar" para começar.</div>';
+  renderInfluStatusSeg();
+  var lista = influsVisiveis();
+  if (!lista.length) {
+    grid.innerHTML = '<div class="empty-info" style="grid-column:1/-1;background:var(--white);border:1px solid var(--border);border-radius:12px">' + (influs.length ? 'Nenhum influenciador com este status. Veja a aba Curadoria ou troque o filtro acima.' : 'Nenhum influenciador cadastrado. Clique em "+ Cadastrar" para começar.') + '</div>';
     return;
   }
-  grid.innerHTML = influs.map(inf => buildInfluCard(inf)).join('');
+  grid.innerHTML = lista.map(inf => buildInfluCard(inf)).join('');
 }
 
 function calcInfluTotals(influId) {
@@ -1647,7 +1752,7 @@ function calcInfluTotals(influId) {
   return { totalRCS, totalDin, byMes };
 }
 
-function openInfluModal(id) {
+function openInfluModal(id, statusInicial) {
   influEditId = id || null;
   document.getElementById('influ-modal-title').textContent = id ? 'Editar Influenciador' : 'Cadastrar Influenciador';
   if (id) {
@@ -1667,11 +1772,22 @@ function openInfluModal(id) {
       document.getElementById('f-escopo').value = inf.escopo || '';
       document.getElementById('f-cpmref').value = inf.cpmRef || '';
       document.getElementById('f-porque').value = inf.porque || '';
+      var cu = curDe(inf);
+      document.getElementById('f-status').value = inf.status || 'contratado';
+      document.getElementById('f-orcamento').value = cu.orcamento || '';
+      document.getElementById('f-refviews').value = cu.refViews || '';
+      document.getElementById('f-refeng').value = cu.refEng || '';
+      document.getElementById('f-curobs').value = cu.obs || '';
+      montarCatChips(cu.catIds || []); montarNotaSelects(cu.notas || {});
     }
   } else {
     ['f-nome','f-handle','f-link','f-tamanho','f-estado','f-seguidores','f-mediaviews','f-taxaeng','f-audloc','f-faixa','f-escopo','f-cpmref','f-porque'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('f-cupons').innerHTML = '';
+    ['f-orcamento','f-refviews','f-refeng','f-curobs'].forEach(function(x) { document.getElementById(x).value = ''; });
+    document.getElementById('f-status').value = statusInicial || 'contratado';
+    montarCatChips([]); montarNotaSelects({});
   }
+  fitPreview();
   sugerirTier();
   document.getElementById('influ-modal').classList.add('open');
   setTimeout(() => document.getElementById('f-nome').focus(), 100);
@@ -1688,6 +1804,174 @@ function sugerirTier() {
   var t = tierPorSeguidores(n);
   if (t && !sel.value) sel.value = t;
   if (hint) hint.textContent = t ? 'sugerido pelos seguidores: ' + tamanhoInfo(t).label : '';
+}
+// ── CURADORIA / SCORE FIT ──
+var STATUS_INFLU = [ { id:'analise', label:'Em análise' }, { id:'aprovado', label:'Aprovado' }, { id:'contratado', label:'Contratado' }, { id:'descartado', label:'Descartado' } ];
+function statusInfo(id) { return STATUS_INFLU.find(function(s) { return s.id === id; }) || STATUS_INFLU[2]; }
+function statusPill(id) { var s = statusInfo(id); return '<span class="st-pill st-' + s.id + '">' + s.label + '</span>'; }
+var FIT_PESOS_NOTA = { views: 0.25, eng: 0.20, qual: 0.40, cpm: 0.15 };
+var FIT_PESOS = { views: 0.40, eng: 0.30, ader: 0.30 };
+var FIT_NOTA_MAX = 5;
+var FIT_CLASSES = { prioridade: { id:'prioridade', label:'Prioridade', min: 1.30 }, avaliar: { id:'avaliar', label:'Avaliar', min: 1.00 }, baixa: { id:'baixa', label:'Baixa prioridade', min: -Infinity } };
+function migrarStatus() { influs.forEach(function(i) { if (!i.status) i.status = 'contratado'; if (!i.cur || typeof i.cur !== 'object') i.cur = {}; if (!i.cur.notas) i.cur.notas = {}; if (!Array.isArray(i.cur.catIds)) i.cur.catIds = []; }); }
+function curDe(inf) { return (inf && inf.cur) || { notas: {}, catIds: [] }; }
+// Nota de aderência 1–5 = média ponderada das notas preenchidas (pesos redistribuídos)
+function calcNotaAderencia(notas) {
+  var soma = 0, peso = 0;
+  Object.keys(FIT_PESOS_NOTA).forEach(function(k) { var v = parseFloat(notas && notas[k]); if (v >= 1 && v <= 5) { soma += v * FIT_PESOS_NOTA[k]; peso += FIT_PESOS_NOTA[k]; } });
+  return peso > 0 ? soma / peso : null;
+}
+function calcFit(inf, override) {
+  var c = Object.assign({}, curDe(inf), override || {});
+  var mv = parseFloat(c.mediaViews !== undefined ? c.mediaViews : inf.mediaViews) || 0, te = parseFloat(c.taxaEng !== undefined ? c.taxaEng : inf.taxaEng) || 0;
+  var rv = parseFloat(c.refViews) || 0, re = parseFloat(c.refEng) || 0, orc = parseFloat(c.orcamento) || 0;
+  var r = {
+    perfViews: (mv > 0 && rv > 0) ? mv / rv : null,
+    perfEng: (te > 0 && re > 0) ? te / re : null,
+    cpm: (orc > 0 && mv > 0) ? orc / mv * 1000 : null,
+    nota: calcNotaAderencia(c.notas)
+  };
+  r.completo = r.perfViews !== null && r.perfEng !== null && r.nota !== null;
+  r.fit = r.completo ? FIT_PESOS.views * r.perfViews + FIT_PESOS.eng * r.perfEng + FIT_PESOS.ader * (r.nota / FIT_NOTA_MAX) : null;
+  r.classe = r.fit === null ? null : (r.fit >= FIT_CLASSES.prioridade.min ? FIT_CLASSES.prioridade : r.fit >= FIT_CLASSES.avaliar.min ? FIT_CLASSES.avaliar : FIT_CLASSES.baixa);
+  r.faltam = [r.perfViews === null ? (mv ? 'views dos similares' : 'média de views') : '', r.perfEng === null ? (te ? 'engajamento dos similares' : 'taxa de engajamento') : '', r.nota === null ? 'nota de aderência' : ''].filter(Boolean);
+  return r;
+}
+function fmtFit(x) { return x === null || x === undefined ? '—' : Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fitChip(inf, compact) {
+  var f = calcFit(inf);
+  if (!f.completo) return '<span class="fit-chip fit-incompleto" data-tip="Score FIT incompleto — falta: ' + f.faltam.join(', ') + '">FIT <b>—</b></span>';
+  return '<span class="fit-chip fit-' + f.classe.id + '" data-tip="Score FIT ' + fmtFit(f.fit) + ' · views ' + fmtPct(f.perfViews, 0) + ' da média · engajamento ' + fmtPct(f.perfEng, 0) + ' da média · aderência ' + fmtFit(f.nota) + '/5">FIT <b>' + fmtFit(f.fit) + '</b>' + (compact ? '' : ' · ' + f.classe.label) + '</span>';
+}
+function perfCell(v) { if (v === null || v === undefined) return '<span class="vz">—</span>'; var cls = v >= 1.1 ? 'perf-up' : v < 0.9 ? 'perf-down' : 'perf-mid'; return '<span class="perf ' + cls + '">' + fmtPct(v, 0) + '</span>'; }
+// Filtro de status na aba Influenciadores
+var influFiltroStatus = 'contratado';
+function setInfluFiltroStatus(v) { influFiltroStatus = v; renderInfluGrid(); if (influView === 'list') renderInfluList(); }
+function influsVisiveis() { return influs.filter(function(i) { return influFiltroStatus === '*' ? true : (i.status || 'contratado') === influFiltroStatus; }); }
+function renderInfluStatusSeg() {
+  var seg = document.getElementById('influStatusSeg'); if (!seg) return;
+  var cnt = {}; influs.forEach(function(i) { var s = i.status || 'contratado'; cnt[s] = (cnt[s] || 0) + 1; });
+  var opts = [['contratado','Contratados'],['aprovado','Aprovados'],['analise','Em análise'],['*','Todos']];
+  seg.innerHTML = opts.map(function(o) { var n = o[0] === '*' ? influs.length : (cnt[o[0]] || 0); return '<button class="seg-btn' + (influFiltroStatus === o[0] ? ' active' : '') + '" onclick="setInfluFiltroStatus(\'' + o[0] + '\')">' + o[1] + ' <span style="opacity:.6">' + n + '</span></button>'; }).join('');
+}
+// Preview do FIT dentro do modal
+function lerNotasModal() { var n = {}; ['views','eng','qual','cpm'].forEach(function(k) { var e = document.getElementById('f-nota-' + k); if (e && e.value) n[k] = parseInt(e.value); }); return n; }
+function lerCatsModal() { return Array.prototype.map.call(document.querySelectorAll('#f-cats input:checked'), function(cb) { return cb.value; }); }
+function fitPreview() {
+  var box = document.getElementById('fitPreview'); if (!box) return;
+  var g = function(id) { return String((document.getElementById(id) || {}).value || '').replace(',', '.'); };
+  var f = calcFit({ mediaViews: g('f-mediaviews'), taxaEng: g('f-taxaeng') }, { refViews: g('f-refviews'), refEng: g('f-refeng'), orcamento: g('f-orcamento'), notas: lerNotasModal() });
+  var kv = function(l, v) { return '<div><span>' + l + '</span><b>' + v + '</b></div>'; };
+  box.innerHTML = kv('CPM curadoria', f.cpm === null ? '—' : fmtMoney2(f.cpm)) + kv('Perf. views', f.perfViews === null ? '—' : fmtPct(f.perfViews, 0)) + kv('Perf. engaj.', f.perfEng === null ? '—' : fmtPct(f.perfEng, 0)) + kv('Nota aderência', f.nota === null ? '—' : fmtFit(f.nota) + '/5') +
+    kv('Score FIT', f.completo ? fmtFit(f.fit) + ' <small style="font-size:10px;font-weight:700;opacity:.8">' + f.classe.label + '</small>' : '<small style="font-size:10px;font-weight:600;color:#9CA3AF">falta: ' + f.faltam.join(', ') + '</small>');
+}
+function montarCatChips(selecionados) {
+  var box = document.getElementById('f-cats'); if (!box) return;
+  var cats = campanhasCatalogo.slice().sort(function(a, b) { return a.nome.localeCompare(b.nome); });
+  box.innerHTML = cats.length ? cats.map(function(c) { var on = (selecionados || []).indexOf(c.id) >= 0; return '<label class="cat-chip' + (on ? ' on' : '') + '"><input type="checkbox" value="' + c.id + '"' + (on ? ' checked' : '') + ' onchange="this.parentNode.classList.toggle(\'on\', this.checked)">' + esc(c.nome) + '</label>'; }).join('') : '<span style="font-size:12px;color:var(--ink-4)">Nenhuma campanha no catálogo ainda (aba Campanhas).</span>';
+}
+function montarNotaSelects(notas) {
+  ['views','eng','qual','cpm'].forEach(function(k) { var e = document.getElementById('f-nota-' + k); if (!e) return; var v = notas && notas[k] ? String(notas[k]) : ''; e.innerHTML = '<option value="">—</option>' + [1,2,3,4,5].map(function(n) { return '<option value="' + n + '"' + (String(n) === v ? ' selected' : '') + '>' + n + '</option>'; }).join(''); });
+}
+// ── Página Curadoria ──
+var curView = 'geral', curSort = { key: 'fit', dir: -1 }, curFiltroCard = '';
+function setCurView(v) { curView = v; document.querySelectorAll('#page-curadoria [data-curv]').forEach(function(b) { b.classList.toggle('active', b.dataset.curv === v); }); renderCuradoria(); }
+function setCurSort(k) { if (curSort.key === k) curSort.dir = -curSort.dir; else { curSort.key = k; curSort.dir = (k === 'nome' || k === 'cpm') ? 1 : -1; } renderCuradoria(); }
+function setCurCard(c) { curFiltroCard = curFiltroCard === c ? '' : c; var sel = document.getElementById('curClasse'); if (sel) sel.value = curFiltroCard === 'contratado' ? '' : curFiltroCard; var st = document.getElementById('curStatus'); if (st) st.value = curFiltroCard === 'contratado' ? 'contratado' : (st.value === 'contratado' ? '' : st.value); renderCuradoria(); }
+function curLinhas() {
+  var q = normNome((document.getElementById('curBusca') || {}).value || '');
+  var fCamp = (document.getElementById('curCamp') || {}).value || '';
+  var fSt = (document.getElementById('curStatus') || {}).value || '';
+  var fCl = (document.getElementById('curClasse') || {}).value || '';
+  return influs.map(function(inf) { var f = calcFit(inf); return { inf: inf, f: f, st: inf.status || 'contratado', cats: curDe(inf).catIds || [] }; }).filter(function(x) {
+    if (fSt === '') { if (x.st === 'descartado') return false; } else if (fSt !== '*' && x.st !== fSt) return false;
+    if (fCamp && x.cats.indexOf(fCamp) < 0) return false;
+    if (fCl === 'incompleto') { if (x.f.completo) return false; } else if (fCl && (!x.f.classe || x.f.classe.id !== fCl)) return false;
+    if (q && normNome(x.inf.nome + ' ' + x.inf.handle + ' ' + (x.inf.escopo || '')).indexOf(q) < 0) return false;
+    return true;
+  });
+}
+function curValor(x, k) {
+  var inf = x.inf, c = curDe(inf), f = x.f;
+  switch (k) {
+    case 'nome': return inf.nome.toLowerCase();
+    case 'seguidores': return inf.seguidores || null;
+    case 'mediaViews': return inf.mediaViews || null;
+    case 'refViews': return parseFloat(c.refViews) || null;
+    case 'perfViews': return f.perfViews;
+    case 'taxaEng': return inf.taxaEng || null;
+    case 'refEng': return parseFloat(c.refEng) || null;
+    case 'perfEng': return f.perfEng;
+    case 'orcamento': return parseFloat(c.orcamento) || null;
+    case 'cpm': return f.cpm;
+    case 'nota': return f.nota;
+    case 'fit': return f.fit;
+    case 'status': return STATUS_INFLU.findIndex(function(s) { return s.id === x.st; });
+  }
+  return null;
+}
+function curTabela(linhas) {
+  var th = function(k, label, cls) { return '<th class="' + (cls || '') + (curSort.key === k ? ' on' : '') + '" onclick="setCurSort(\'' + k + '\')">' + label + (curSort.key === k ? (curSort.dir < 0 ? ' ↓' : ' ↑') : '') + '</th>'; };
+  var sorted = linhas.slice().sort(function(a, b) { var va = curValor(a, curSort.key), vb = curValor(b, curSort.key); if (va === null && vb === null) return 0; if (va === null) return 1; if (vb === null) return -1; if (typeof va === 'string') return va.localeCompare(vb) * curSort.dir; return (va - vb) * curSort.dir; });
+  var vz = '<span class="vz">—</span>';
+  return '<div class="cur-wrap"><table class="cur-tbl"><thead><tr>' +
+    th('nome', 'Nome') + th('status', 'Status') + th('seguidores', 'Seguidores', 'num') + '<th>Escopo</th>' +
+    th('mediaViews', 'Média views', 'num grp') + th('refViews', 'Similares', 'num') + th('perfViews', 'Perf. views', 'num') +
+    th('taxaEng', 'Taxa eng.', 'num grp') + th('refEng', 'Similares', 'num') + th('perfEng', 'Perf. eng.', 'num') +
+    th('orcamento', 'Orçamento', 'num grp') + th('cpm', 'CPM', 'num') + th('nota', 'Aderência', 'num grp') + th('fit', 'Score FIT', 'num') + '<th>Classificação</th><th>Campanhas</th>' +
+    '</tr></thead><tbody>' +
+    (sorted.length ? sorted.map(function(x) {
+      var inf = x.inf, c = curDe(inf), f = x.f, tam = tamanhoInfo(inf.tamanho);
+      var cats = (c.catIds || []).map(function(id) { var ct = catById(id); return ct ? esc(ct.nome) : ''; }).filter(Boolean).join(', ');
+      return '<tr>' +
+        '<td class="nome" onclick="openInfluModal(' + inf.id + ')"><b>' + esc(inf.nome) + '</b><small>' + esc(inf.handle) + (tam ? ' · ' + tam.label : '') + (inf.estado ? ' · ' + inf.estado : '') + '</small></td>' +
+        '<td><select class="st-sel st-' + x.st + '" onchange="mudarStatusInflu(' + inf.id + ', this.value)">' + STATUS_INFLU.map(function(s) { return '<option value="' + s.id + '"' + (s.id === x.st ? ' selected' : '') + '>' + s.label + '</option>'; }).join('') + '</select></td>' +
+        '<td class="num">' + (inf.seguidores ? fmtK(inf.seguidores) : vz) + '</td>' +
+        '<td style="max-width:160px;white-space:normal;font-size:11px;color:var(--ink-2)">' + (inf.escopo ? esc(inf.escopo) : vz) + '</td>' +
+        '<td class="num grp">' + (inf.mediaViews ? fmtNum(inf.mediaViews) : vz) + '</td><td class="num">' + (c.refViews ? fmtNum(c.refViews) : vz) + '</td><td class="num">' + perfCell(f.perfViews) + '</td>' +
+        '<td class="num grp">' + (inf.taxaEng ? fmtBR(inf.taxaEng, 1) + '%' : vz) + '</td><td class="num">' + (c.refEng ? fmtBR(c.refEng, 1) + '%' : vz) + '</td><td class="num">' + perfCell(f.perfEng) + '</td>' +
+        '<td class="num grp">' + (c.orcamento ? fmt(c.orcamento) : vz) + '</td><td class="num">' + (f.cpm === null ? vz : fmtMoney2(f.cpm)) + '</td>' +
+        '<td class="num grp">' + (f.nota === null ? vz : '<b>' + fmtFit(f.nota) + '</b><span class="vz">/5</span>') + '</td>' +
+        '<td class="num"><b style="font-size:13px">' + (f.fit === null ? vz : fmtFit(f.fit)) + '</b></td>' +
+        '<td>' + (f.completo ? '<span class="fit-chip fit-' + f.classe.id + '">' + f.classe.label + '</span>' : '<span class="fit-chip fit-incompleto" data-tip="Falta: ' + f.faltam.join(', ') + '">incompleto</span>') + '</td>' +
+        '<td style="font-size:11px;color:var(--ink-3);white-space:normal;min-width:170px;max-width:220px">' + (cats || vz) + '</td>' +
+      '</tr>';
+    }).join('') : '<tr><td colspan="16" class="empty-info">Nenhum nome com os filtros atuais.</td></tr>') +
+    '</tbody></table></div>';
+}
+function renderCuradoria() {
+  var sc = document.getElementById('curCamp');
+  if (sc) { var v = sc.value; sc.innerHTML = '<option value="">Todas</option>' + campanhasCatalogo.slice().sort(function(a, b) { return a.nome.localeCompare(b.nome); }).map(function(c) { return '<option value="' + c.id + '"' + (c.id === v ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join(''); }
+  var linhas = curLinhas();
+  // cards de resumo (sobre a base toda, sem descartados)
+  var base = influs.filter(function(i) { return (i.status || 'contratado') !== 'descartado'; });
+  var n = { total: base.length, prioridade: 0, avaliar: 0, baixa: 0, contratado: 0 };
+  base.forEach(function(i) { var f = calcFit(i); if (f.classe) n[f.classe.id]++; if ((i.status || 'contratado') === 'contratado') n.contratado++; });
+  var card = function(id, l, v, cls) { return '<div class="cur-card' + (curFiltroCard === id ? ' on' : '') + '" onclick="setCurCard(\'' + id + '\')"><span>' + l + '</span><b' + (cls ? ' style="color:' + cls + '"' : '') + '>' + v + '</b></div>'; };
+  var cards = document.getElementById('curCards');
+  if (cards) cards.innerHTML = card('', 'Nomes na base', n.total) + card('prioridade', 'Prioridade', n.prioridade, '#166534') + card('avaliar', 'Avaliar', n.avaliar, '#92400E') + card('baixa', 'Baixa prioridade', n.baixa, '#991B1B') + card('contratado', 'Contratados', n.contratado);
+  var body = document.getElementById('curBody'); if (!body) return;
+  if (curView === 'geral') { body.innerHTML = curTabela(linhas); return; }
+  // por campanha
+  var grupos = {}; var semCamp = [];
+  linhas.forEach(function(x) { if (!x.cats.length) { semCamp.push(x); return; } x.cats.forEach(function(id) { if (!grupos[id]) grupos[id] = []; grupos[id].push(x); }); });
+  var ids = Object.keys(grupos).sort(function(a, b) { var ca = catById(a), cb = catById(b); return (ca ? ca.nome : a).localeCompare(cb ? cb.nome : b); });
+  body.innerHTML = (ids.length ? ids.map(function(id) { var ct = catById(id); var g = grupos[id]; var np = g.filter(function(x) { return x.f.classe && x.f.classe.id === 'prioridade'; }).length;
+    return '<div class="cur-group-hd">' + esc(ct ? ct.nome : id) + '<small>' + g.length + ' nome' + (g.length !== 1 ? 's' : '') + ' · ' + np + ' prioridade</small></div>' + curTabela(g); }).join('') : '') +
+    (semCamp.length ? '<div class="cur-group-hd">Sem campanha vinculada<small>' + semCamp.length + ' nome' + (semCamp.length !== 1 ? 's' : '') + ' · vincule no cadastro, em "Campanhas em avaliação"</small></div>' + curTabela(semCamp) : '') +
+    (!ids.length && !semCamp.length ? '<div class="empty-info">Nenhum nome com os filtros atuais.</div>' : '');
+}
+function mudarStatusInflu(id, st) {
+  var inf = influs.find(function(i) { return i.id === id; }); if (!inf) return;
+  inf.status = st; scheduleSave(); renderCuradoria(); renderInfluStatusSeg();
+  showToast(inf.handle + ' → ' + statusInfo(st).label, '✅', true);
+}
+function exportarCuradoriaCSV() {
+  var linhas = [['Nome', 'Handle', 'Status', 'Seguidores', 'Tier', 'Estado', 'Escopo', 'Média views', 'Views similares', 'Perf. views', 'Taxa eng. %', 'Eng. similares %', 'Perf. eng.', 'Orçamento', 'CPM', 'Nota views', 'Nota eng.', 'Nota qualitativa', 'Nota CPM', 'Nota aderência', 'Score FIT', 'Classificação', 'Campanhas', 'Observações']];
+  curLinhas().forEach(function(x) { var inf = x.inf, c = curDe(inf), f = x.f, nt = c.notas || {};
+    linhas.push([inf.nome, inf.handle, statusInfo(x.st).label, inf.seguidores || '', tamanhoInfo(inf.tamanho) ? tamanhoInfo(inf.tamanho).label : '', inf.estado || '', inf.escopo || '', inf.mediaViews || '', c.refViews || '', f.perfViews === null ? '' : Math.round(f.perfViews * 100) + '%', inf.taxaEng || '', c.refEng || '', f.perfEng === null ? '' : Math.round(f.perfEng * 100) + '%', c.orcamento || '', f.cpm === null ? '' : f.cpm.toFixed(2), nt.views || '', nt.eng || '', nt.qual || '', nt.cpm || '', f.nota === null ? '' : f.nota.toFixed(2), f.fit === null ? '' : f.fit.toFixed(2), f.classe ? f.classe.label : 'incompleto', (c.catIds || []).map(function(id) { var ct = catById(id); return ct ? ct.nome : ''; }).filter(Boolean).join(' / '), c.obs || '']); });
+  var csv = '\ufeff' + linhas.map(function(l) { return l.map(function(v) { return '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'curadoria.csv'; a.click();
 }
 // ── CUPONS (vários por influenciador) ──
 // Formato: inf.cupons = [{ rotulo, codigo }]. O campo antigo inf.cupom vira o primeiro cupom.
@@ -1752,6 +2036,15 @@ function saveInflu() {
     cpmRef: parseFloat(String(document.getElementById('f-cpmref').value).replace(',','.')) || 0,
     porque: document.getElementById('f-porque').value.trim(),
     brandFit: null,
+    status: document.getElementById('f-status').value || 'contratado',
+    cur: {
+      refViews: parseFloat(String(document.getElementById('f-refviews').value).replace(',','.')) || 0,
+      refEng: parseFloat(String(document.getElementById('f-refeng').value).replace(',','.')) || 0,
+      orcamento: parseFloat(String(document.getElementById('f-orcamento').value).replace(',','.')) || 0,
+      notas: lerNotasModal(),
+      catIds: lerCatsModal(),
+      obs: document.getElementById('f-curobs').value.trim()
+    }
   };
   obj.cupom = obj.cupons.length ? obj.cupons[0].codigo : '';
   if (influEditId) {
@@ -1764,6 +2057,7 @@ function saveInflu() {
   closeInfluModal();
   renderInfluGrid();
   if (influView === 'list') renderInfluList();
+  if (document.getElementById('page-curadoria').classList.contains('active')) renderCuradoria();
   activeMeses.forEach(m => renderCampanhasBlock(m));
   scheduleSave();
 }
@@ -2150,7 +2444,7 @@ function buildCampanhaBlockSemanal(mesId, c) {
   });
   ordered.sort(function(x, y) { if (x.vazia !== y.vazia) return x.vazia ? 1 : -1; return sortCompare(gestaoSort)(x, y); });
   var rows = ordered.map(function(o) { return o.r; }).map(function(r) {
-    var opts = influs.map(function(i) { return '<option value="' + i.id + '" ' + (i.id===r.influId?'selected':'') + '>' + i.handle + ' — ' + i.nome + '</option>'; }).join('');
+    var opts = influs.filter(function(i) { return (i.status || 'contratado') !== 'descartado' || i.id === r.influId; }).map(function(i) { var st = i.status || 'contratado'; return '<option value="' + i.id + '" ' + (i.id===r.influId?'selected':'') + '>' + i.handle + ' — ' + i.nome + (st !== 'contratado' ? ' (' + statusInfo(st).label.toLowerCase() + ')' : '') + '</option>'; }).join('');
     var cells = weeks.map(function(w) {
       var s = (r.semanas||{})[w.n] || semanaVazia();
       var ws = weekResultState(w, s);
@@ -2401,7 +2695,7 @@ function importarBackup() {
       var add = 0, maxId = influs.reduce(function(m, i) { return Math.max(m, i.id); }, 0);
       d.influs.forEach(function(x) {
         if (influs.some(function(i) { return i.handle.toLowerCase() === String(x.handle).toLowerCase(); })) return;
-        maxId++; influs.push(Object.assign({ id: maxId, nome: x.nome, handle: x.handle, link: x.link || '', cupom: x.cupom || '', cupons: Array.isArray(x.cupons) ? x.cupons : (x.cupom ? [{ rotulo: '', codigo: x.cupom }] : []), tamanho: x.tamanho || '' }, { estado: x.estado || '', seguidores: x.seguidores || 0, mediaViews: x.mediaViews || 0, taxaEng: x.taxaEng || 0, audLoc: x.audLoc || '', faixaEtaria: x.faixaEtaria || '', escopo: x.escopo || '', cpmRef: x.cpmRef || 0, porque: x.porque || '' })); add++;
+        maxId++; influs.push(Object.assign({ id: maxId, nome: x.nome, handle: x.handle, link: x.link || '', cupom: x.cupom || '', cupons: Array.isArray(x.cupons) ? x.cupons : (x.cupom ? [{ rotulo: '', codigo: x.cupom }] : []), tamanho: x.tamanho || '', status: x.status || 'contratado', cur: x.cur || { notas: {}, catIds: [] } }, { estado: x.estado || '', seguidores: x.seguidores || 0, mediaViews: x.mediaViews || 0, taxaEng: x.taxaEng || 0, audLoc: x.audLoc || '', faixaEtaria: x.faixaEtaria || '', escopo: x.escopo || '', cpmRef: x.cpmRef || 0, porque: x.porque || '' })); add++;
       });
       influIdCounter = maxId + 1;
       renderInfluGrid(); scheduleSave(); closeBackupModal();
@@ -3753,7 +4047,7 @@ function renderInfluList() {
   });
 
   // Sort
-  const sorted = [...influs].sort((a, b) => {
+  const sorted = [...influsVisiveis()].sort((a, b) => {
     let av, bv;
     if (listSortKey === 'nome') { av = a.nome.toLowerCase(); bv = b.nome.toLowerCase(); }
     else if (listSortKey === 'handle') { av = a.handle.toLowerCase(); bv = b.handle.toLowerCase(); }
@@ -3794,7 +4088,7 @@ function renderInfluList() {
     <th>Localização da audiência</th>
     <th>Faixa etária</th>
     <th>Por que</th>
-    <th class="num" style="cursor:default;color:var(--ink-4)" data-tip="Brand Fit Score: regra a definir">Brand Fit</th>
+    <th class="num" style="cursor:default" data-tip="Score FIT da curadoria: 40% performance de views, 30% performance de engajamento, 30% nota de aderência">Score FIT</th>
     <th></th>
   </tr>`;
 
@@ -3827,7 +4121,7 @@ function renderInfluList() {
       <td class="il-wrap il-multi">${nl2br(inf.audLoc) || '<span style="color:var(--ink-4)">—</span>'}</td>
       <td class="il-wrap il-multi">${nl2br(inf.faixaEtaria) || '<span style="color:var(--ink-4)">—</span>'}</td>
       <td class="il-wrap il-porque">${nl2br(inf.porque) || '<span style="color:var(--ink-4)">—</span>'}</td>
-      <td class="num"><span class="bf-chip">—</span></td>
+      <td class="num">${fitChip(inf)}</td>
       <td>
         <div style="display:flex;gap:4px">
           <button class="btn-icon" onclick="openInfluModal(${inf.id})" title="Editar">✏️</button>
@@ -4406,6 +4700,7 @@ function loadFromFirestore() {
       sanitizeIds();
       migrarCatalogo();
       migrarCupons();
+      migrarStatus();
       if (d.scoreConfig) { scoreConfig = Object.assign({}, scoreConfig, d.scoreConfig); if (d.scoreConfig.cpm === undefined) scoreConfig.cpm = 0; }
       Object.keys(_defaultCampanhas).forEach(function(k) { if (!campanhas[k]) campanhas[k] = _defaultCampanhas[k]; if (!infoBlocks[k]) infoBlocks[k] = {editorias:[],acoes:[]}; });
       activeMeses.forEach(function(m) {
