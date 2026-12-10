@@ -509,6 +509,7 @@ tr:hover .row-del { opacity: 1; }
 #influ-modal .modal { max-width: 620px; }
 .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
 #influ-modal textarea.form-input { resize:vertical; font-family:'Albert Sans',sans-serif; line-height:1.4; }
+.conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
 .cupom-row .form-input { margin:0; }
@@ -900,7 +901,7 @@ tr:hover .row-del { opacity: 1; }
         <div class="score-card-title">Os quatro objetivos</div>
         <div class="obj-row"><div class="obj-ico" style="background:#DBEAFE;color:#1D4ED8">👁</div><div><b>Awareness</b><span>Compara o <b>alcance total</b> (views de stories + feed) nas semanas fechadas. Quem alcança mais gente, sobe.</span></div></div>
         <div class="obj-row"><div class="obj-ico" style="background:#FEF3C7;color:#92400E">💬</div><div><b>Engajamento</b><span>Compara a <b>taxa de engajamento</b> (interações ÷ views). É percentual, então um perfil pequeno com público fiel pode vencer um grande.</span></div></div>
-        <div class="obj-row"><div class="obj-ico" style="background:#DCFCE7;color:#166534">💰</div><div><b>ROI</b><span>Compara o <b>retorno sobre o investimento</b>: (vendas − investimento) ÷ investimento, nas semanas fechadas.</span></div></div>
+        <div class="obj-row"><div class="obj-ico" style="background:#DCFCE7;color:#166534">💰</div><div><b>ROI / conversão</b><span>Compara o <b>retorno sobre o investimento</b>: (GMV − investimento) ÷ investimento, nas semanas fechadas. Quando o cliente informa só pedidos (sem GMV), o influenciador entra por <b>custo por pedido</b>, ranqueado entre os que estão no mesmo caso.</span></div></div>
         <div class="obj-row"><div class="obj-ico" style="background:#EDE9FE;color:#5B21B6">🎯</div><div><b>CPM</b><span>Compara o <b>custo por mil views</b>: investimento ÷ views × 1.000. Aqui a ordem é invertida — <b>quanto menor o CPM, melhor</b> a posição. Mede eficiência de mídia.</span></div></div>
         <p class="score-note" style="margin-top:12px">Cada ranking por objetivo usa <b>só a sua métrica</b>. O <b>Score Geral</b> é a média ponderada das quatro notas, com os pesos definidos ao lado — e é ele que define a medalha do influenciador.</p>
       </div>
@@ -1465,7 +1466,7 @@ function buildInfluCard(inf) {
     : '<div class="ic-score ic-score-off" data-tip="Sem resultados fechados — fora do ranking"><span class="tier-badge t0">·</span><small>sem score</small></div>';
   var body = '';
   if (tab === 'resumo') {
-    var sub = sc ? [['Alcance', fmtNum(sc.views), sc.posAw], ['Engaj.', fmtPct(sc.taxa), sc.posEn], ['ROI', fmtPct(sc.roi, 0), sc.posRo], ['CPM', isFinite(sc.cpm) ? fmtMoney2(sc.cpm) : '—', sc.posCp]].map(function(x) {
+    var sub = sc ? [['Alcance', fmtNum(sc.views), sc.posAw], ['Engaj.', fmtPct(sc.taxa), sc.posEn], [sc.convTipo === 'cpo' ? 'Custo/ped.' : 'ROI', sc.convTipo === 'cpo' ? fmtMoney2(sc.cpo) : (sc.roi === null ? '—' : fmtPct(sc.roi, 0)), sc.posRo || '—'], ['CPM', isFinite(sc.cpm) ? fmtMoney2(sc.cpm) : '—', sc.posCp]].map(function(x) {
       return '<div class="ic-sub"><span>' + x[0] + '</span><b>' + x[1] + '</b><small>' + x[2] + 'º no ranking</small></div>'; }).join('') : '';
     body = '<div class="ic-stats">' +
       '<div class="ic-stat"><span>Total acumulado</span><b>' + fmt(total) + '</b><small><i class="rs-din">' + fmt(tot.totalDin) + '</i> R$ · <i class="rs-rcs">' + fmt(tot.totalRCS) + '</i> RCS</small></div>' +
@@ -1915,22 +1916,53 @@ function resultadoPreenchido(s) {
   var r = s.resultado; if (!r) return false;
   var okSt = !(parseInt(s.stories)||0) || (num(r.stViews) !== null && num(r.stEng) !== null);
   var okFd = !(parseInt(s.feed)||0) || (num(r.fdViews) !== null && num(r.fdEng) !== null);
-  var temPosts = (parseInt(s.stories)||0) > 0 || (parseInt(s.feed)||0) > 0;
-  return okSt && okFd && num(r.vendas) !== null && (temPosts || true);
+  // Conversão: basta GMV (R$) ou pedidos (orders) — o cliente nem sempre informa os dois
+  var okConv = num(r.vendas) !== null || num(r.orders) !== null;
+  return okSt && okFd && okConv;
 }
+// Acumulador compartilhado de resultados fechados (usado em quadros, relatórios, gráficos e score)
+function accNovo() { return { views:0, eng:0, vendas:0, invRes:0, orders:0, redeems:0, invGMV:0, invOrd:0, nGMV:0, nOrd:0, nRes:0 }; }
+function accSoma(a, m) {
+  a.nRes++; a.views += m.views; a.eng += m.eng; a.invRes += m.inv;
+  if (m.vendas !== null && m.vendas !== undefined) { a.vendas += m.vendas; a.invGMV += m.inv; a.nGMV++; }
+  if (m.orders !== null && m.orders !== undefined) { a.orders += m.orders; a.invOrd += m.inv; a.nOrd++; }
+  if (m.redeems !== null && m.redeems !== undefined) a.redeems += m.redeems;
+  return a;
+}
+function accFinal(a) {
+  a.taxa = a.views > 0 ? a.eng / a.views : null;
+  a.cpm = (a.views > 0 && a.invRes > 0) ? a.invRes / a.views * 1000 : null;
+  a.roi = (a.nGMV > 0 && a.invGMV > 0) ? (a.vendas - a.invGMV) / a.invGMV : null;
+  a.cpo = (a.nOrd > 0 && a.orders > 0) ? a.invOrd / a.orders : null;
+  return a;
+}
+// Conversão para exibição: ROI quando há GMV; custo por pedido quando só há pedidos
+function convInfo(a) {
+  var sub = [];
+  if (a.nGMV > 0) sub.push(fmt(a.vendas) + ' GMV');
+  if (a.nOrd > 0) sub.push(fmtNum(a.orders) + ' pedido' + (a.orders === 1 ? '' : 's'));
+  if (a.redeems > 0) sub.push(fmtNum(a.redeems) + ' resgate' + (a.redeems === 1 ? '' : 's'));
+  var curto = a.nGMV > 0 ? fmt(a.vendas) + ' GMV' : (a.nOrd > 0 ? fmtNum(a.orders) + ' pedidos' : '');
+  if (a.roi !== null && a.roi !== undefined) return { tipo: 'roi', label: 'ROI', val: fmtPct(a.roi, 0), cls: a.roi >= 0 ? 'pos' : 'neg', sub: sub.join(' · '), subCurto: curto, tip: 'ROI = (GMV − investimento) ÷ investimento, nas semanas com GMV informado' };
+  if (a.cpo !== null && a.cpo !== undefined) return { tipo: 'cpo', label: 'Custo/pedido', val: fmtMoney2(a.cpo), cls: '', sub: sub.join(' · '), subCurto: curto, tip: 'Custo por pedido = investimento ÷ pedidos, nas semanas sem GMV informado' };
+  return { tipo: null, label: 'ROI', val: '—', cls: '', sub: sub.join(' · ') || 'sem result.', subCurto: curto || 'sem result.', tip: 'Sem GMV nem pedidos informados' };
+}
+function convCell(a, vazio) { var c = convInfo(a); if (!c.tipo) return vazio === undefined ? '—' : vazio; return '<span class="' + (c.tipo === 'roi' ? (c.cls === 'pos' ? 'rep-pos' : 'rep-neg') : 'conv-cpo') + '" data-tip="' + c.label + ': ' + c.tip + '">' + c.val + (c.tipo === 'cpo' ? '<small class="conv-tag">/pedido</small>' : '') + '</span>'; }
 // Métricas calculadas de uma semana
 function calcSemana(s) {
   var r = s.resultado || {};
   var stV = num(r.stViews)||0, stE = num(r.stEng)||0, fdV = num(r.fdViews)||0, fdE = num(r.fdEng)||0;
   var views = stV + fdV, eng = stE + fdE;
   var inv = (parseFloat(s.rcs)||0) + (parseFloat(s.din)||0);
-  var vendas = num(r.vendas);
+  var vendas = num(r.vendas), orders = num(r.orders), redeems = num(r.redeems);
   return {
     stViews: stV, stEng: stE, stTaxa: stV > 0 ? stE / stV : null,
     fdViews: fdV, fdEng: fdE, fdTaxa: fdV > 0 ? fdE / fdV : null,
     views: views, eng: eng, taxa: views > 0 ? eng / views : null,
     inv: inv, cpv: (views > 0 && inv > 0) ? inv / views : null,
-    vendas: vendas, roi: (vendas !== null && inv > 0) ? (vendas - inv) / inv : null, roas: (vendas !== null && inv > 0) ? vendas / inv : null
+    vendas: vendas, roi: (vendas !== null && inv > 0) ? (vendas - inv) / inv : null, roas: (vendas !== null && inv > 0) ? vendas / inv : null,
+    orders: orders, redeems: redeems, cpo: (orders !== null && orders > 0 && inv > 0) ? inv / orders : null,
+    nGMV: vendas !== null ? 1 : 0, nOrd: orders !== null ? 1 : 0
   };
 }
 function fmtPct(x, d) { return x === null ? '—' : (x * 100).toLocaleString('pt-BR', { minimumFractionDigits: d===undefined?1:d, maximumFractionDigits: d===undefined?1:d }) + '%'; }
@@ -1938,7 +1970,7 @@ function fmtNum(x) { return x === null || x === undefined ? '—' : Number(x).to
 function fmtMoney2(x) { return x === null ? '—' : 'R$ ' + Number(x).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 // Agrega resultados de várias linhas/semanas (só semanas com resultados completos)
 function aggResultados(rows) {
-  var a = { posts: 0, stories: 0, feed: 0, inv: 0, views: 0, eng: 0, vendas: 0, invRes: 0, semanas: 0, semanasRes: 0, semInflu: 0 };
+  var a = Object.assign(accNovo(), { posts: 0, stories: 0, feed: 0, inv: 0, semanas: 0, semanasRes: 0, semInflu: 0 });
   rows.forEach(function(r) {
     if (!r.semanas) return;
     if (!r.influId && rowNegociada(r)) a.semInflu++;
@@ -1950,15 +1982,12 @@ function aggResultados(rows) {
       a.inv += (parseFloat(s.rcs)||0) + (parseFloat(s.din)||0);
       if (resultadoPreenchido(s)) {
         var m = calcSemana(s);
-        a.semanasRes++; a.views += m.views; a.eng += m.eng; a.vendas += (m.vendas||0); a.invRes += m.inv;
+        a.semanasRes++; accSoma(a, m);
       }
     });
   });
   a.posts = a.stories + a.feed;
-  a.cpm = (a.views > 0 && a.invRes > 0) ? a.invRes / a.views * 1000 : null;
-  a.taxa = a.views > 0 ? a.eng / a.views : null;
-  a.roi = (a.semanasRes > 0 && a.invRes > 0) ? (a.vendas - a.invRes) / a.invRes : null;
-  return a;
+  return accFinal(a);
 }
 function resumoHTML(a, compact, t) {
   var tem = a.semanasRes > 0;
@@ -1973,7 +2002,7 @@ function resumoHTML(a, compact, t) {
     box('Invest.', fmt(t.rcs + t.din), invSub) +
     box('Engaj.', tem ? fmtPct(a.taxa) : '—', tem ? fmtNum(a.eng) + ' interações' : 'sem result.') +
     box('CPM', tem ? fmtMoney2(a.cpm) : '—', tem ? 'por mil views' : 'sem result.') +
-    box('ROI', tem ? fmtPct(a.roi, 0) : '—', tem ? fmt(a.vendas) + ' vendas' : 'sem result.', tem && a.roi !== null ? (a.roi >= 0 ? 'pos' : 'neg') : '') +
+    (function() { var cv = convInfo(a); return box(cv.label, tem ? cv.val : '—', tem ? (compact ? cv.subCurto : cv.sub) : 'sem result.', tem ? cv.cls : ''); })() +
   '</div>';
 }
 function alertIcon(tipo, tip) {
@@ -2054,7 +2083,7 @@ function buildCampanhaBlockSemanal(mesId, c) {
   var ordered = c.rows.map(function(r) {
     var a = aggResultados([r]);
     var inf = influs.find(function(i) { return i.id === r.influId; });
-    var m = { inv: a.inv, views: a.views, eng: a.eng, taxa: a.taxa, cpm: a.cpm, vendas: a.semanasRes ? a.vendas : null, roi: a.roi };
+    var m = { inv: a.inv, views: a.views, eng: a.eng, taxa: a.taxa, cpm: a.cpm, vendas: a.nGMV ? a.vendas : null, roi: a.roi, orders: a.nOrd ? a.orders : null, cpo: a.cpo };
     var vazia = !r.influId && !rowNegociada(r);
     return { r: r, _sv: vazia ? null : sortValue(gestaoSort, m, inf, a.stories, a.feed), vazia: vazia };
   });
@@ -2146,13 +2175,13 @@ function perfWeekDates(m, w) {
 function perfMeses() {
   return mesesOrdenados().slice().reverse().filter(function(m) { return isSemanal(m); }).map(function(mesId) {
     var weeks = getWeeks(mesId).map(function(w) {
-      var acc = { stories:0, feed:0, din:0, rcs:0, views:0, eng:0, vendas:0, ok:0, invRes:0, n:0 };
+      var acc = Object.assign(accNovo(), { stories:0, feed:0, din:0, rcs:0, ok:0, n:0 });
       (campanhas[mesId] || []).forEach(function(c) { c.rows.forEach(function(r) {
         if (!r.semanas) return; var s = r.semanas[w.n]; if (!semanaNegociada(s)) return;
         acc.n++; acc.stories += parseInt(s.stories)||0; acc.feed += parseInt(s.feed)||0; acc.din += parseFloat(s.din)||0; acc.rcs += parseFloat(s.rcs)||0;
-        if (resultadoPreenchido(s)) { var m = calcSemana(s); acc.ok++; acc.views += m.views; acc.eng += m.eng; acc.vendas += m.vendas||0; acc.invRes += m.inv; }
+        if (resultadoPreenchido(s)) { acc.ok++; accSoma(acc, calcSemana(s)); }
       }); });
-      return { label: 'S' + w.n, ini: fmtDM(w.ini), fim: fmtDM(w.fim), iniD: w.ini, fimD: w.fim, stories: acc.stories, feed: acc.feed, din: acc.din, rcs: acc.rcs, views: acc.views, eng: acc.eng, vendas: acc.vendas, ok: acc.ok, invRes: acc.invRes, n: acc.n };
+      return Object.assign({}, acc, { label: 'S' + w.n, ini: fmtDM(w.ini), fim: fmtDM(w.fim), iniD: w.ini, fimD: w.fim });
     }).filter(function(w) { return w.n > 0; });
     return { id: mesId, label: getMesLabel(mesId), weeks: weeks };
   }).filter(function(m) { return m.weeks.length; });
@@ -2160,8 +2189,9 @@ function perfMeses() {
 // Métricas de um período real: resultado só de semanas fechadas; sem resultado → null (lacuna)
 function perfMetricsReal(d) {
   var m = perfMetrics(d);
-  if (!d.ok) { m.views = null; m.eng = null; m.taxa = null; m.cpm = null; m.vendas = null; m.roi = null; }
-  else { m.cpm = d.views ? d.invRes / d.views * 1000 : null; m.roi = d.invRes ? (d.vendas - d.invRes) / d.invRes * 100 : null; }
+  var f = accFinal(Object.assign(accNovo(), d));
+  if (!d.ok) { m.views = null; m.eng = null; m.taxa = null; m.cpm = null; m.vendas = null; m.roi = null; m.orders = null; m.cpo = null; m.redeems = null; }
+  else { m.cpm = f.cpm; m.roi = f.roi === null ? null : f.roi * 100; m.vendas = f.nGMV ? f.vendas : null; m.orders = f.nOrd ? f.orders : null; m.cpo = f.cpo; m.redeems = f.redeems || null; }
   return m;
 }
 function perfSeries() {
@@ -2171,7 +2201,7 @@ function perfSeries() {
   }
   if (perfView === 'mensal') {
     return meses.map(function(m) {
-      var acc = { stories:0, feed:0, din:0, rcs:0, views:0, eng:0, vendas:0, ok:0, invRes:0 };
+      var acc = Object.assign(accNovo(), { stories:0, feed:0, din:0, rcs:0, ok:0 });
       m.weeks.forEach(function(w) { Object.keys(acc).forEach(function(k) { acc[k] += w[k] || 0; }); });
       var x = perfMetricsReal(acc); x.label = m.label.split(' ')[0]; x.tip = m.label + ' · ' + m.weeks.length + ' semanas' + (acc.ok ? '' : ' · sem resultados'); return x;
     });
@@ -2262,9 +2292,22 @@ function renderSixCharts(S, pre) {
   oCpm.plugins.tooltip.callbacks.label = function(i) { return ' CPM: R$ ' + fmtBR(i.raw,2); };
   perfMake(pre + 'Cpm', { data: { labels: labels, datasets: [line('CPM','cpm','#D97706')] }, options: oCpm });
 
+  var temGMV = S.some(function(s) { return s.roi !== null && s.roi !== undefined; });
+  var temOrd = S.some(function(s) { return s.orders; });
+  var card = document.getElementById(pre + 'Roi') && document.getElementById(pre + 'Roi').closest('.perf-card');
+  var setCard = function(t, sub, l1, l2) { if (!card) return; var a = card.querySelector('.perf-card-title'), b = card.querySelector('.perf-card-sub'), lg = card.querySelector('.perf-legend'); if (a) a.textContent = t; if (b) b.textContent = sub; if (lg) lg.innerHTML = '<span><i style="background:#16A34A;border-radius:50%"></i>' + l1 + '</span><span><i style="background:#D1D5DB"></i>' + l2 + '</span>'; };
+  if (!temGMV && temOrd) {
+    setCard('Custo por pedido', 'Investimento ÷ pedidos (linha) e pedidos via cupom (barras)', 'R$/pedido', 'Pedidos');
+    var oCpo = dual(function(v) { return 'R$ ' + fmtBR(v,2); }, function(v) { return fmtBR(v); });
+    oCpo.plugins.tooltip.callbacks.label = function(i) { return i.dataset.type === 'line' ? ' Custo/pedido: R$ ' + fmtBR(i.raw,2) : ' Pedidos: ' + fmtBR(i.raw); };
+    var bOrd = bar('Pedidos','orders','#E5E7EB','b'); bOrd.yAxisID = 'y1'; bOrd.order = 1;
+    perfMake(pre + 'Roi', { data: { labels: labels, datasets: [line('Custo/pedido','cpo','#16A34A'), bOrd] }, options: oCpo });
+    return;
+  }
+  setCard('ROI', 'Retorno % (linha) e GMV gerado em R$ (barras)', 'ROI %', 'GMV R$');
   var oRoi = dual(function(v) { return fmtBR(v) + '%'; }, function(v) { return 'R$ ' + fmtBR(v/1000) + 'k'; });
-  oRoi.plugins.tooltip.callbacks.label = function(i) { return i.dataset.type === 'line' ? ' ROI: ' + fmtBR(i.raw) + '%' : ' Vendas: ' + money(i.raw); };
-  var bRoi = bar('Vendas','vendas','#E5E7EB','b'); bRoi.yAxisID = 'y1'; bRoi.order = 1;
+  oRoi.plugins.tooltip.callbacks.label = function(i) { var s = S[i.dataIndex]; return i.dataset.type === 'line' ? ' ROI: ' + fmtBR(i.raw) + '%' : ' GMV: ' + money(i.raw) + (s && s.orders ? ' · ' + fmtBR(s.orders) + ' pedidos' : ''); };
+  var bRoi = bar('GMV','vendas','#E5E7EB','b'); bRoi.yAxisID = 'y1'; bRoi.order = 1;
   perfMake(pre + 'Roi', { data: { labels: labels, datasets: [line('ROI','roi','#16A34A'), bRoi] }, options: oRoi });
 }
 
@@ -2386,15 +2429,14 @@ function catSemanas(catId) {
   return out;
 }
 function catAgg(items) {
-  var a = { posts:0, stories:0, feed:0, inv:0, din:0, rcs:0, views:0, eng:0, vendas:0, invRes:0, n:0, nRes:0, influs:{} };
+  var a = Object.assign(accNovo(), { posts:0, stories:0, feed:0, inv:0, din:0, rcs:0, n:0, influs:{} });
   items.forEach(function(x) {
     a.n++; a.posts += x.posts; a.stories += x.stories||0; a.feed += x.feed||0; a.inv += x.inv; a.din += x.din; a.rcs += x.rcs;
     if (x.influId) a.influs[x.influId] = 1;
-    if (x.ok) { a.nRes++; a.views += x.m.views; a.eng += x.m.eng; a.vendas += x.m.vendas||0; a.invRes += x.m.inv; }
+    if (x.ok) accSoma(a, x.m);
   });
   a.nInflus = Object.keys(a.influs).length;
-  a.taxa = a.views ? a.eng / a.views : null; a.cpm = a.views ? a.invRes / a.views * 1000 : null; a.roi = a.invRes ? (a.vendas - a.invRes) / a.invRes : null;
-  return a;
+  return accFinal(a);
 }
 var campListSort = { key: 'recente', dir: -1 };
 function setCampListSort(key) {
@@ -2457,12 +2499,9 @@ function openCampDetail(catId) {
 }
 function campSeries(items) {
   var mk = function(key, label, tip, list) {
-    var acc = { stories:0, feed:0, din:0, rcs:0, views:0, eng:0, vendas:0, ok:0, invRes:0 };
-    list.forEach(function(x) { acc.stories += x.stories||0; acc.feed += x.feed||0; acc.din += x.din; acc.rcs += x.rcs; if (x.ok) { acc.ok++; acc.views += x.m.views; acc.eng += x.m.eng; acc.vendas += x.m.vendas||0; acc.invRes += x.m.inv; } });
-    var m = perfMetrics(acc); m.label = label; m.tip = tip + (acc.ok ? '' : ' · sem resultados');
-    // métricas de resultado só com semanas fechadas; sem resultado → null (lacuna no gráfico)
-    if (!acc.ok) { m.views = null; m.eng = null; m.taxa = null; m.cpm = null; m.vendas = null; m.roi = null; }
-    else { m.cpm = acc.views ? acc.invRes / acc.views * 1000 : null; m.roi = acc.invRes ? (acc.vendas - acc.invRes) / acc.invRes * 100 : null; }
+    var acc = Object.assign(accNovo(), { stories:0, feed:0, din:0, rcs:0, ok:0 });
+    list.forEach(function(x) { acc.stories += x.stories||0; acc.feed += x.feed||0; acc.din += x.din; acc.rcs += x.rcs; if (x.ok) { acc.ok++; accSoma(acc, x.m); } });
+    var m = perfMetricsReal(acc); m.label = label; m.tip = tip + (acc.ok ? '' : ' · sem resultados');
     return m;
   };
   var groups = {};
@@ -2487,7 +2526,7 @@ function renderCampDetail() {
   document.getElementById('cdKpis').innerHTML = '<div class="rep-kpis">' +
     kpi('Posts', A.posts, A.stories + ' stories · ' + A.feed + ' feed') + kpi('Alcance', tem ? fmtNum(A.views) : '—', tem ? 'views' : 'sem resultados') +
     kpi('Investimento', fmt(A.inv), fmt(A.din) + ' R$ · ' + fmt(A.rcs) + ' RCS') + kpi('Engajamento', tem ? fmtPct(A.taxa) : '—', tem ? fmtNum(A.eng) + ' interações' : 'sem resultados') +
-    kpi('CPM', tem ? fmtMoney2(A.cpm) : '—', 'por mil views') + kpi('ROI', tem ? fmtPct(A.roi, 0) : '—', tem ? fmt(A.vendas) + ' em vendas' : 'sem resultados') + '</div>' +
+    kpi('CPM', tem ? fmtMoney2(A.cpm) : '—', 'por mil views') + (function() { var cv = convInfo(A); return kpi(cv.label, tem ? cv.val : '—', tem ? cv.sub : 'sem resultados'); })() + '</div>' +
     (function() { var nLeg = items.filter(function(x) { return x.legado; }).length; var nSem = A.n - nLeg;
       return (A.nRes < nSem ? '<div style="font-size:11px;color:#92400E;margin:-10px 0 16px">⚠️ ' + (nSem - A.nRes) + ' de ' + nSem + ' negociações semanais sem resultados — métricas de performance consideram só as semanas fechadas.' + (nLeg ? ' ' + nLeg + ' linha' + (nLeg>1?'s':'') + ' de meses no formato antigo entram só no investimento.' : '') + '</div>' : (nLeg ? '<div style="font-size:11px;color:var(--ink-3);margin:-10px 0 16px">' + nLeg + ' linha' + (nLeg>1?'s':'') + ' de meses no formato antigo entram só no investimento.</div>' : '')); })();
   var S = campSeries(items);
@@ -2500,11 +2539,11 @@ function renderCampDetail() {
     by[x.influId].items.push(x);
   });
   var rows = Object.keys(by).map(function(k) { var b = by[k]; var a = catAgg(b.items); a.inf = b.inf; a.meses = {}; a.nLeg = 0; b.items.forEach(function(x) { a.meses[x.mesLabel] = 1; if (x.legado) a.nLeg++; });
-    var m = { inv: a.inv, views: a.views || null, eng: a.eng || null, taxa: a.taxa, cpm: a.cpm, vendas: a.nRes ? a.vendas : null, roi: a.roi };
+    var m = { inv: a.inv, views: a.views || null, eng: a.eng || null, taxa: a.taxa, cpm: a.cpm, vendas: a.nGMV ? a.vendas : null, roi: a.roi, orders: a.nOrd ? a.orders : null, cpo: a.cpo };
     a._sv = sortValue(cdSort, m, a.inf, a.stories, a.feed); return a; }).filter(function(a) { return a.inf; }).sort(sortCompare(cdSort));
   var sc = calcInfluencerScores().map;
   document.getElementById('cdInflus').innerHTML = rows.length ? '<div class="rep-sort-badge" style="margin-left:0">↕ Ordenado por <b>' + sortOpt(cdSort).label + '</b></div>' +
-    '<div style="overflow-x:auto"><table class="rep-tbl"><thead><tr><th class="rep-rank">#</th><th>Influenciador</th><th>Meses</th><th class="num grp">Posts</th><th class="num">Invest.</th><th class="num grp">Views</th><th class="num">Share</th><th class="num">Interações</th><th class="num">Engaj.</th><th class="num">CPM</th><th class="num">Vendas</th><th class="num">ROI</th><th>Semanas</th></tr></thead><tbody>' +
+    '<div style="overflow-x:auto"><table class="rep-tbl"><thead><tr><th class="rep-rank">#</th><th>Influenciador</th><th>Meses</th><th class="num grp">Posts</th><th class="num">Invest.</th><th class="num grp">Views</th><th class="num">Share</th><th class="num">Interações</th><th class="num">Engaj.</th><th class="num">CPM</th><th class="num">GMV</th><th class="num">Pedidos</th><th class="num">ROI / custo</th><th>Semanas</th></tr></thead><tbody>' +
     rows.map(function(a, i) { var inf = a.inf; var s = sc[inf.id]; var t = a.nRes > 0; var res = function(v) { return t ? v : '<span style="color:var(--ink-4)">—</span>'; };
       return '<tr><td class="rep-rank">' + (i+1) + '</td>' +
         '<td><div class="rep-influ" style="display:flex;align-items:center;gap:8px">' + (s ? '<span class="tier-badge t' + s.tierGeral + '" data-tip="Score ' + Math.round(s.geral) + ' · ' + s.posGeral + 'º geral">★</span>' : '') + '<div>' + (inf.link ? '<a href="' + inf.link + '" target="_blank" rel="noopener">' + inf.handle + ' ↗</a>' : '<b>' + inf.handle + '</b>') + '<small>' + inf.nome + (tamanhoInfo(inf.tamanho) ? ' · ' + tamanhoInfo(inf.tamanho).label : '') + '</small></div></div></td>' +
@@ -2512,7 +2551,7 @@ function renderCampDetail() {
         '<td class="num grp">' + a.posts + '</td><td class="num"><b>' + fmt(a.inv) + '</b></td>' +
         '<td class="num grp">' + res(fmtNum(a.views)) + '</td><td class="num">' + (t && A.views ? fmtPct(a.views / A.views, 0) : '—') + '</td>' +
         '<td class="num">' + res(fmtNum(a.eng)) + '</td><td class="num">' + res(fmtPct(a.taxa)) + '</td><td class="num">' + res(a.cpm === null ? '—' : fmtMoney2(a.cpm)) + '</td>' +
-        '<td class="num">' + res(fmt(a.vendas)) + '</td><td class="num">' + res(a.roi === null ? '—' : '<span class="' + (a.roi >= 0 ? 'rep-pos' : 'rep-neg') + '">' + fmtPct(a.roi, 0) + '</span>') + '</td>' +
+        '<td class="num">' + res(a.nGMV ? fmt(a.vendas) : '—') + '</td><td class="num">' + res(a.nOrd ? fmtNum(a.orders) : '—') + '</td><td class="num">' + res(convCell(a)) + '</td>' +
         '<td>' + (a.nLeg === a.n ? '<span class="rep-st ag" data-tip="Mês no formato antigo (sem semanas nem resultados)">formato antigo</span>' : '<span class="rep-st ' + (a.nRes === a.n - a.nLeg ? 'ok' : a.nRes ? 'pend' : 'ag') + '">' + a.nRes + '/' + (a.n - a.nLeg) + ' fechadas</span>') + '</td></tr>';
     }).join('') + '</tbody></table></div>' : '<div class="rep-empty">Nenhum influenciador vinculado a esta campanha ainda.</div>';
 }
@@ -2540,9 +2579,9 @@ function influResultados() {
           var s = r.semanas[k];
           if (!semanaNegociada(s) || !resultadoPreenchido(s)) return;
           var m = calcSemana(s);
-          if (!by[r.influId]) by[r.influId] = { id: r.influId, views: 0, eng: 0, inv: 0, vendas: 0, semanas: 0, posts: 0 };
+          if (!by[r.influId]) by[r.influId] = Object.assign(accNovo(), { id: r.influId, inv: 0, semanas: 0, posts: 0 });
           var b = by[r.influId];
-          b.views += m.views; b.eng += m.eng; b.inv += m.inv; b.vendas += (m.vendas || 0); b.semanas++;
+          accSoma(b, m); b.inv += m.inv; b.semanas++;
           b.posts += (parseInt(s.stories) || 0) + (parseInt(s.feed) || 0);
         });
       });
@@ -2550,9 +2589,10 @@ function influResultados() {
   });
   return Object.keys(by).map(function(k) {
     var b = by[k];
-    b.taxa = b.views ? b.eng / b.views : 0;
-    b.roi = b.inv ? (b.vendas - b.inv) / b.inv : 0;
-    b.cpm = b.views ? b.inv / b.views * 1000 : Infinity;
+    accFinal(b);
+    b.taxa = b.taxa === null ? 0 : b.taxa;
+    b.cpm = b.cpm === null ? Infinity : b.cpm;
+    b.convTipo = b.roi !== null ? 'roi' : (b.cpo !== null ? 'cpo' : null);
     b.inf = influs.find(function(i) { return i.id === b.id; });
     return b;
   }).filter(function(b) { return b.inf; });
@@ -2572,7 +2612,12 @@ function calcInfluencerScores(cfg) {
   var list = influResultados();
   rankBy(list, 'views', 'posAw', 'scoreAw', 'tierAw');
   rankBy(list, 'taxa',  'posEn', 'scoreEn', 'tierEn');
-  rankBy(list, 'roi',   'posRo', 'scoreRo', 'tierRo');
+  // Conversão: quem tem GMV é ranqueado por ROI; quem só tem pedidos, por custo por pedido (cada grupo em percentil próprio)
+  var gGMV = list.filter(function(b) { return b.convTipo === 'roi'; });
+  var gOrd = list.filter(function(b) { return b.convTipo === 'cpo'; });
+  rankBy(gGMV, 'roi', 'posRo', 'scoreRo', 'tierRo');
+  rankBy(gOrd, 'cpo', 'posRo', 'scoreRo', 'tierRo', true);
+  list.forEach(function(b) { if (!b.convTipo) { b.posRo = null; b.scoreRo = 0; b.tierRo = 4; } b.nRo = b.convTipo === 'roi' ? gGMV.length : b.convTipo === 'cpo' ? gOrd.length : 0; });
   rankBy(list, 'cpm',   'posCp', 'scoreCp', 'tierCp', true); // menor CPM = melhor
   var wCp = cfg.cpm || 0;
   var tot = (cfg.awareness + cfg.engajamento + cfg.roi + wCp) || 100;
@@ -2599,17 +2644,17 @@ function renderRanking() {
     '<span style="margin-left:auto;color:var(--ink-3)">' + R.n + ' influenciador' + (R.n!==1?'es':'') + ' com resultados fechados · pesos: ' + scoreConfig.awareness + '/' + scoreConfig.engajamento + '/' + scoreConfig.roi + '/' + (scoreConfig.cpm||0) + '</span>';
   if (!R.n) { body.innerHTML = '<div class="rank-empty">Nenhum influenciador com resultados fechados ainda. Preencha os resultados na Gestão de Postagens.</div>'; return; }
   var cfg = {
-    geral:       { pos:'posGeral', score:'scoreGeral', tier:'tierGeral', sub:'Score Geral — média ponderada de awareness, engajamento, ROI e CPM', cols: function(b) { return '<td class="num">' + Math.round(b.scoreAw) + ' <span class="rk-muted">(' + b.posAw + 'º)</span></td><td class="num">' + Math.round(b.scoreEn) + ' <span class="rk-muted">(' + b.posEn + 'º)</span></td><td class="num">' + Math.round(b.scoreRo) + ' <span class="rk-muted">(' + b.posRo + 'º)</span></td><td class="num">' + Math.round(b.scoreCp) + ' <span class="rk-muted">(' + b.posCp + 'º)</span></td>'; }, hd: '<th class="num">Awareness</th><th class="num">Engajamento</th><th class="num">ROI</th><th class="num">CPM</th>' },
+    geral:       { pos:'posGeral', score:'scoreGeral', tier:'tierGeral', sub:'Score Geral — média ponderada de awareness, engajamento, conversão (ROI ou custo por pedido) e CPM', cols: function(b) { return '<td class="num">' + Math.round(b.scoreAw) + ' <span class="rk-muted">(' + b.posAw + 'º)</span></td><td class="num">' + Math.round(b.scoreEn) + ' <span class="rk-muted">(' + b.posEn + 'º)</span></td><td class="num">' + Math.round(b.scoreRo) + ' <span class="rk-muted">(' + (b.posRo ? b.posRo + 'º' : 'sem dado') + ')</span></td><td class="num">' + Math.round(b.scoreCp) + ' <span class="rk-muted">(' + b.posCp + 'º)</span></td>'; }, hd: '<th class="num">Awareness</th><th class="num">Engajamento</th><th class="num">ROI</th><th class="num">CPM</th>' },
     awareness:   { pos:'posAw', score:'scoreAw', tier:'tierAw', sub:'Awareness — alcance total (views) nas semanas fechadas', cols: function(b) { return '<td class="num"><b>' + fmtNum(b.views) + '</b> views</td><td class="num">' + b.posts + ' posts</td><td class="num">' + fmt(b.inv) + '</td>'; }, hd: '<th class="num">Alcance</th><th class="num">Posts</th><th class="num">Investimento</th>' },
     engajamento: { pos:'posEn', score:'scoreEn', tier:'tierEn', sub:'Engajamento — interações ÷ views nas semanas fechadas', cols: function(b) { return '<td class="num"><b>' + fmtPct(b.taxa) + '</b></td><td class="num">' + fmtNum(b.eng) + ' interações</td><td class="num">' + fmtNum(b.views) + ' views</td>'; }, hd: '<th class="num">Taxa</th><th class="num">Interações</th><th class="num">Alcance</th>' },
-    roi:         { pos:'posRo', score:'scoreRo', tier:'tierRo', sub:'ROI — (vendas − investimento) ÷ investimento nas semanas fechadas', cols: function(b) { return '<td class="num"><b class="' + (b.roi >= 0 ? 'rep-pos' : 'rep-neg') + '">' + fmtPct(b.roi, 0) + '</b></td><td class="num">' + fmt(b.vendas) + '</td><td class="num">' + fmt(b.inv) + '</td>'; }, hd: '<th class="num">ROI</th><th class="num">Vendas</th><th class="num">Investimento</th>' },
+    roi:         { pos:'posRo', score:'scoreRo', tier:'tierRo', sub:'Conversão — ROI = (GMV − investimento) ÷ investimento; sem GMV, custo por pedido (investimento ÷ pedidos). Cada grupo é ranqueado à parte.', cols: function(b) { return '<td class="num"><b>' + convCell(b) + '</b>' + (b.convTipo ? ' <span class="rk-muted">' + (b.convTipo === 'roi' ? 'ROI' : 'custo/pedido') + ' · ' + b.nRo + ' no grupo</span>' : '') + '</td><td class="num">' + (b.nGMV ? fmt(b.vendas) : '—') + '</td><td class="num">' + (b.nOrd ? fmtNum(b.orders) : '—') + '</td><td class="num">' + fmt(b.inv) + '</td>'; }, hd: '<th class="num">ROI / custo por pedido</th><th class="num">GMV</th><th class="num">Pedidos</th><th class="num">Investimento</th>' },
     cpm:         { pos:'posCp', score:'scoreCp', tier:'tierCp', sub:'CPM — custo por mil views nas semanas fechadas (menor é melhor)', cols: function(b) { return '<td class="num"><b>' + (isFinite(b.cpm) ? fmtMoney2(b.cpm) : '—') + '</b></td><td class="num">' + fmt(b.inv) + '</td><td class="num">' + fmtNum(b.views) + ' views</td>'; }, hd: '<th class="num">CPM</th><th class="num">Investimento</th><th class="num">Alcance</th>' }
   }[rankView];
   var sub = document.getElementById('rankSub'); if (sub) sub.textContent = cfg.sub;
-  var rows = R.list.slice().sort(function(a, b) { return a[cfg.pos] - b[cfg.pos]; }).map(function(b) {
+  var rows = R.list.slice().sort(function(a, b) { return (a[cfg.pos] || 1e9) - (b[cfg.pos] || 1e9); }).map(function(b) {
     var inf = b.inf;
     return '<tr class="t' + b[cfg.tier] + '">' +
-      '<td class="pos">' + b[cfg.pos] + '</td>' +
+      '<td class="pos">' + (b[cfg.pos] || '—') + '</td>' +
       '<td>' + tierPill(b[cfg.tier]) + '</td>' +
       '<td>' + (inf.link ? '<a class="rk-name" href="' + inf.link + '" target="_blank" rel="noopener">' + inf.handle + ' ↗</a>' : '<span class="rk-name">' + inf.handle + '</span>') + '<div class="rk-sub">' + inf.nome + ' · ' + b.semanas + ' semana' + (b.semanas>1?'s':'') + ' fechada' + (b.semanas>1?'s':'') + '</div></td>' +
       '<td class="num"><span class="rk-score">' + Math.round(b[cfg.score]) + '</span><span class="rk-bar"><i style="width:' + Math.round(b[cfg.score]) + '%"></i></span></td>' +
@@ -2702,8 +2747,10 @@ var SORT_OPTS = [
   { id:'eng',      label:'Interações',     dir:-1 },
   { id:'taxa',     label:'Engajamento %',  dir:-1 },
   { id:'cpm',      label:'CPM (menor primeiro)', dir:1 },
-  { id:'vendas',   label:'Vendas',         dir:-1 },
+  { id:'vendas',   label:'GMV (vendas)',   dir:-1 },
+  { id:'orders',   label:'Pedidos',        dir:-1 },
   { id:'roi',      label:'ROI',            dir:-1 },
+  { id:'cpo',      label:'Custo por pedido (menor primeiro)', dir:1 },
   { id:'nome',     label:'Nome (A–Z)',     dir:1 }
 ];
 function sortOpt(id) { return SORT_OPTS.find(function(o) { return o.id === id; }) || SORT_OPTS[0]; }
@@ -2721,6 +2768,8 @@ function sortValue(id, m, inf, stories, feed) {
     case 'cpm':    return m.cpm !== undefined ? m.cpm : m.cpv;
     case 'vendas': return m.vendas;
     case 'roi':    return m.roi;
+    case 'orders': return m.orders === undefined ? null : m.orders;
+    case 'cpo':    return m.cpo === undefined ? null : m.cpo;
     case 'nome':   return inf ? inf.handle.toLowerCase() : null;
   }
   return null;
@@ -2819,12 +2868,12 @@ function renderRelatorio() {
   if (!blocos.length) { out.innerHTML = badge + '<div class="rep-empty">Nenhuma negociação no período selecionado.</div>'; return; }
 
   // KPIs do período
-  var T = { posts:0, stories:0, feed:0, inv:0, din:0, rcs:0, views:0, eng:0, vendas:0, invRes:0, nRes:0, n:0 };
+  var T = Object.assign(accNovo(), { posts:0, stories:0, feed:0, inv:0, din:0, rcs:0, n:0 });
   blocos.forEach(function(b) { b.rows.forEach(function(x) {
     T.n++; T.stories += parseInt(x.s.stories)||0; T.feed += parseInt(x.s.feed)||0; T.din += parseFloat(x.s.din)||0; T.rcs += parseFloat(x.s.rcs)||0;
-    if (x.ok) { T.nRes++; T.views += x.m.views; T.eng += x.m.eng; T.vendas += x.m.vendas||0; T.invRes += x.m.inv; }
+    if (x.ok) accSoma(T, x.m);
   }); });
-  T.posts = T.stories + T.feed; T.inv = T.din + T.rcs;
+  T.posts = T.stories + T.feed; T.inv = T.din + T.rcs; accFinal(T);
   var kpi = function(l, v, sub) { return '<div class="rep-kpi"><span>' + l + '</span><b>' + v + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</div>'; };
   var temRes = T.nRes > 0;
   var kpis = '<div class="rep-kpis">' +
@@ -2833,19 +2882,19 @@ function renderRelatorio() {
     kpi('Investimento', fmt(T.inv), fmt(T.din) + ' R$ · ' + fmt(T.rcs) + ' RCS') +
     kpi('Engajamento', temRes && T.views ? fmtPct(T.eng / T.views) : '—', temRes ? fmtNum(T.eng) + ' interações' : 'sem resultados') +
     kpi('CPM', temRes && T.views ? fmtMoney2(T.invRes / T.views * 1000) : '—', 'por mil views') +
-    kpi('ROI', temRes && T.invRes ? fmtPct((T.vendas - T.invRes) / T.invRes, 0) : '—', temRes ? fmt(T.vendas) + ' em vendas' : 'sem resultados') +
+    (function() { var cv = convInfo(T); return kpi(cv.label, temRes ? cv.val : '—', temRes ? cv.sub : 'sem resultados'); })() +
   '</div>' + (T.nRes < T.n ? '<div style="font-size:11px;color:#92400E;margin:-10px 0 16px">⚠️ ' + (T.n - T.nRes) + ' de ' + T.n + ' negociações ainda sem resultados — KPIs de performance consideram apenas as semanas fechadas.</div>' : '');
 
   var diasTxt = function(arr) { return (arr && arr.length) ? arr.map(function(x) { return fmtDM(new Date(x + 'T12:00:00')); }).join(', ') : ''; };
   var stLabel = { ok: '<span class="rep-st ok">✓ Fechada</span>', pendente: '<span class="rep-st pend">Pendente</span>', aguardando: '<span class="rep-st ag">Aguardando</span>', nada: '' };
 
   var html = badge + kpis + blocos.map(function(b) {
-    var wt = { st:0, fd:0, inv:0, views:0, eng:0, vendas:0, invRes:0, nRes:0 };
-    b.rows.forEach(function(x) { x._sv = sortValue(repSort, x.m, x.inf, x.s.stories, x.s.feed); if (!x.ok && ['views','eng','taxa','cpm','vendas','roi'].indexOf(repSort) >= 0) x._sv = null; });
+    var wt = Object.assign(accNovo(), { st:0, fd:0, inv:0 });
+    b.rows.forEach(function(x) { x._sv = sortValue(repSort, x.m, x.inf, x.s.stories, x.s.feed); if (!x.ok && ['views','eng','taxa','cpm','vendas','roi','orders','cpo'].indexOf(repSort) >= 0) x._sv = null; });
     var rows = b.rows.sort(sortCompare(repSort)).map(function(x, idx) {
       var s = x.s, m = x.m;
       wt.st += parseInt(s.stories)||0; wt.fd += parseInt(s.feed)||0; wt.inv += m.inv;
-      if (x.ok) { wt.nRes++; wt.views += m.views; wt.eng += m.eng; wt.vendas += m.vendas||0; wt.invRes += m.inv; }
+      if (x.ok) accSoma(wt, m);
       var influ = x.inf
         ? '<div class="rep-influ">' + (x.inf.link ? '<a href="' + x.inf.link + '" target="_blank" rel="noopener">' + x.inf.handle + ' ↗</a>' : '<b>' + x.inf.handle + '</b>') + '<small>' + x.inf.nome + (cuponsDe(x.inf).length ? ' · ' + esc(cuponsTexto(x.inf)) : '') + '</small></div>'
         : '<span style="color:#92400E;font-weight:700">⚠️ sem influenciador</span>';
@@ -2863,22 +2912,23 @@ function renderRelatorio() {
         '<td class="num">' + res(fmtNum(m.eng)) + '</td>' +
         '<td class="num">' + res(fmtPct(m.taxa)) + '</td>' +
         '<td class="num">' + res(m.cpv === null ? '—' : fmtMoney2(m.cpv * 1000)) + '</td>' +
-        '<td class="num">' + res(fmt(m.vendas||0)) + '</td>' +
-        '<td class="num">' + res(m.roi === null ? '—' : '<span class="' + (m.roi >= 0 ? 'rep-pos' : 'rep-neg') + '">' + fmtPct(m.roi, 0) + '</span>') + '</td>' +
+        '<td class="num">' + res(m.vendas === null ? '—' : fmt(m.vendas)) + '</td>' +
+        '<td class="num">' + res(m.orders === null ? '—' : fmtNum(m.orders) + (m.redeems ? '<span class="rep-dias">' + fmtNum(m.redeems) + ' resg.</span>' : '')) + '</td>' +
+        '<td class="num">' + res(convCell(m)) + '</td>' +
         '<td>' + stLabel[x.state] + '</td>' +
       '</tr>';
     }).join('');
     var tot = '<div class="rep-week-tot">' +
       '<span><em>Posts</em>' + (wt.st + wt.fd) + '</span>' +
       '<span><em>Invest.</em>' + fmt(wt.inv) + '</span>' +
-      (wt.nRes ? '<span><em>Views</em>' + fmtNum(wt.views) + '</span><span><em>Engaj.</em>' + (wt.views ? fmtPct(wt.eng / wt.views) : '—') + '</span><span><em>ROI</em>' + (wt.invRes ? fmtPct((wt.vendas - wt.invRes) / wt.invRes, 0) : '—') + '</span>' : '<span><em>Resultados</em>pendentes</span>') +
+      (wt.nRes ? (function() { accFinal(wt); var cv = convInfo(wt); return '<span><em>Views</em>' + fmtNum(wt.views) + '</span><span><em>Engaj.</em>' + (wt.views ? fmtPct(wt.eng / wt.views) : '—') + '</span><span><em>' + cv.label + '</em>' + cv.val + '</span>'; })() : '<span><em>Resultados</em>pendentes</span>') +
     '</div>';
     return '<div class="rep-week">' +
       '<div class="rep-week-hd"><div><b>Semana ' + b.w.n + ' · ' + b.mesLabel + '</b> <span>' + fmtDM(b.w.ini) + ' – ' + fmtDM(b.w.fim) + ' · ' + b.rows.length + ' negociaç' + (b.rows.length === 1 ? 'ão' : 'ões') + '</span></div>' + tot + '</div>' +
       '<div style="overflow-x:auto"><table class="rep-tbl"><thead><tr>' +
         '<th class="rep-rank">#</th><th>Influenciador</th><th>Campanha</th>' +
         '<th class="num grp">Stories</th><th class="num">Feed</th><th class="num">R$</th><th class="num">RCS</th><th class="num">Invest.</th>' +
-        '<th class="num grp">Views</th><th class="num">Interações</th><th class="num">Engaj.</th><th class="num">CPM</th><th class="num">Vendas</th><th class="num">ROI</th><th>Status</th>' +
+        '<th class="num grp">Views</th><th class="num">Interações</th><th class="num">Engaj.</th><th class="num">CPM</th><th class="num">GMV</th><th class="num">Pedidos</th><th class="num">ROI / custo</th><th>Status</th>' +
       '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
     '</div>';
   }).join('');
@@ -3005,8 +3055,10 @@ function openResultadosModal(mesId, campId, rowId) {
       '<div class="res-week-neg">Investimento: <b>' + fmt(inv) + '</b>' + (invTxt ? ' <span style="color:var(--ink-3)">(' + invTxt + ')</span>' : '') + '</div>' +
       blocoPosts('st', 'Stories', parseInt(s.stories)||0, dd) +
       blocoPosts('fd', 'Feed', parseInt(s.feed)||0, fd) +
-      '<div class="res-grp"><div class="res-grp-hd"><b>Vendas</b></div><div class="res-fields">' +
-        '<label class="res-f"><span>Total gerado em vendas (R$)</span>' + inp('vendas') + '</label>' +
+      '<div class="res-grp"><div class="res-grp-hd"><b>Conversão</b><span class="res-grp-sub">' + (inf && cuponsDe(inf).length ? 'cupom ' + esc(cuponsTexto(inf)) : 'via cupom') + ' · preencha GMV ou pedidos</span></div><div class="res-fields">' +
+        '<label class="res-f"><span>Pedidos (orders)</span>' + inp('orders') + '</label>' +
+        '<label class="res-f"><span>Resgates (redeems)</span>' + inp('redeems') + '</label>' +
+        '<label class="res-f"><span>GMV gerado (R$)</span>' + inp('vendas') + '</label>' +
       '</div></div>' +
       '<div class="res-kpis">' +
         '<div class="res-kpi"><span>Views totais</span><b id="res-' + w.n + '-views">—</b></div>' +
@@ -3014,6 +3066,7 @@ function openResultadosModal(mesId, campId, rowId) {
         '<div class="res-kpi"><span>Tx. engaj.</span><b id="res-' + w.n + '-taxa">—</b></div>' +
         '<div class="res-kpi"><span>CPM</span><b id="res-' + w.n + '-cpv">—</b></div>' +
         '<div class="res-kpi"><span>ROI</span><b id="res-' + w.n + '-roi">—</b></div>' +
+        '<div class="res-kpi"><span>Custo/pedido</span><b id="res-' + w.n + '-cpo">—</b></div>' +
       '</div>' +
     '</div>';
   }).join('');
@@ -3041,6 +3094,7 @@ function recalcResModal(n) {
   set('views', fmtNum(m.views || null)); set('eng', fmtNum(m.eng || null)); set('taxa', fmtPct(m.taxa));
   set('cpv', m.cpv === null ? '—' : fmtMoney2(m.cpv * 1000));
   set('roi', m.roi === null ? '—' : fmtPct(m.roi, 0) + ' (' + m.roas.toLocaleString('pt-BR',{maximumFractionDigits:1}) + 'x)');
+  set('cpo', m.cpo === null ? '—' : fmtMoney2(m.cpo));
   var w = getWeeks(st.mesId).find(function(x) { return x.n === n; });
   var state = weekResultState(w, s);
   var pill = document.getElementById('res-pill-' + n); if (pill) { pill.className = 'res-pill res-' + state; pill.textContent = RESULT_LABEL[state]; }
