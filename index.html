@@ -901,7 +901,13 @@ tr:hover .row-del { opacity: 1; }
 <!-- PAGE: FLUXO DE PAGAMENTOS -->
 <div class="page" id="page-fluxo">
   <div class="page-title">Fluxo de Pagamentos</div>
-  <div class="page-sub">Pagamentos consolidados por influenciador · competência pelo <b>mês civil</b> da postagem, pagamento na competência + 2 meses · numa semana que cruza dois meses, o valor segue as datas dos posts (sem dias definidos, rateio pelos 7 dias corridos)</div>
+  <div class="page-sub">Pagamentos consolidados por influenciador · competência pelo <b>mês civil</b> da postagem, pagamento conforme a <b>regra do cliente</b> (<span id="fluxoRegraTxt"></span>) · numa semana que cruza dois meses, o valor segue as datas dos posts (sem dias definidos, rateio pelos 7 dias corridos)</div>
+  <div class="card" id="fluxoCfg" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding:12px 16px">
+    <b style="font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-4)">Regra de pagamento deste cliente</b>
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px">competência + <input class="form-input" id="cfgPagMeses" type="number" min="0" max="12" style="width:64px;margin:0;padding:6px 8px" onchange="salvarClienteConfig()"> mês(es)</label>
+    <label style="display:flex;align-items:center;gap:6px;font-size:13px">no dia <input class="form-input" id="cfgPagDia" type="number" min="1" max="31" style="width:64px;margin:0;padding:6px 8px" onchange="salvarClienteConfig()"></label>
+    <span style="font-size:11px;color:var(--ink-3)">Ex.: posts de outubro, competência + 1 no dia 25 → pagos em 25/11. Com mais clientes, esta regra vai para o setup da conta.</span>
+  </div>
   <div class="fluxo-cards" id="fluxo-cards"></div>
   <div class="fluxo-table-wrap">
     <table class="fluxo-table">
@@ -1371,6 +1377,16 @@ function tamanhoInfo(id) { return TAMANHOS.find(function(t) { return t.id === id
 let campanhasCatalogo = [];
 // Cauda longa de cupons: conversões em semanas sem negociação do influenciador. caudaLonga[mesId] = [{ influId, n, orders, redeems, vendas, vendasUsd, cotacao, codes }]
 let caudaLonga = {};
+// Regras do cliente (setup da conta). Hoje só a regra de pagamento; outros clientes terão as suas.
+let clienteConfig = { pagamentoMeses: 1, pagamentoDia: 25 };
+function cfgPagMeses() { var n = parseInt(clienteConfig.pagamentoMeses); return isNaN(n) ? 1 : n; }
+function cfgPagDia() { var n = parseInt(clienteConfig.pagamentoDia); return isNaN(n) || n < 1 ? null : Math.min(n, 31); }
+function salvarClienteConfig() {
+  var m = document.getElementById('cfgPagMeses'), d = document.getElementById('cfgPagDia');
+  if (m) clienteConfig.pagamentoMeses = Math.max(0, parseInt(m.value) || 0);
+  if (d) clienteConfig.pagamentoDia = parseInt(d.value) || null;
+  scheduleSave(); renderFluxo();
+}
 let catCounter = 0;
 function normNome(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function catByNome(nome) { var n = normNome(nome); return campanhasCatalogo.find(function(c) { return normNome(c.nome) === n; }) || null; }
@@ -3044,7 +3060,7 @@ function openBackupModal() {
 }
 function closeBackupModal() { document.getElementById('backup-modal').classList.remove('open'); }
 function snapshotDados() {
-  return { versao: 'v11', geradoEm: new Date().toISOString(), influs: influs, meses: mesesParaSalvar(), campanhas: campanhas, infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, campanhasCatalogo: campanhasCatalogo, scoreConfig: scoreConfig, caudaLonga: caudaLonga };
+  return { versao: 'v11', geradoEm: new Date().toISOString(), influs: influs, meses: mesesParaSalvar(), campanhas: campanhas, infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, campanhasCatalogo: campanhasCatalogo, scoreConfig: scoreConfig, caudaLonga: caudaLonga, clienteConfig: clienteConfig };
 }
 function exportarBackup() {
   var blob = new Blob([JSON.stringify(snapshotDados(), null, 1)], { type: 'application/json' });
@@ -3074,7 +3090,7 @@ function importarBackup() {
     if (!confirm('Isso vai SUBSTITUIR todos os dados atuais pelos do backup. Continuar?')) return;
     influs = d.influs; influIdCounter = influs.reduce(function(m, i) { return Math.max(m, i.id); }, 0) + 1;
     campanhas = d.campanhas || {}; infoBlocks = d.infoBlocks || {}; pagamentos = d.pagamentos || {};
-    campanhasCatalogo = d.campanhasCatalogo || []; if (d.scoreConfig) scoreConfig = d.scoreConfig; caudaLonga = d.caudaLonga || {};
+    campanhasCatalogo = d.campanhasCatalogo || []; if (d.scoreConfig) scoreConfig = d.scoreConfig; caudaLonga = d.caudaLonga || {}; if (d.clienteConfig) clienteConfig = Object.assign({ pagamentoMeses: 1, pagamentoDia: 25 }, d.clienteConfig);
     document.querySelectorAll('.mes-content').forEach(function(e) { e.remove(); });
     activeMeses = []; monthCounter = 0; mesLabels = {}; semanalMeses = d.semanalMeses || {};
     restaurarMeses(d.meses || []);
@@ -4557,7 +4573,7 @@ function mesKey(mes, ano) {
 function fluxoDados() {
   var influData = {}, compMesMap = {}, detalhes = {};
   var add = function(influId, compMes, compAno, valor, det) {
-    var sh = addMeses(compMes, compAno, 2); var key = mesKey(sh.mes, sh.ano);
+    var sh = addMeses(compMes, compAno, cfgPagMeses()); var key = mesKey(sh.mes, sh.ano);
     if (!compMesMap[key]) compMesMap[key] = { compMes: compMes, compAno: compAno, pagMes: sh.mes, pagAno: sh.ano };
     if (!influData[influId]) influData[influId] = {};
     influData[influId][key] = (influData[influId][key] || 0) + valor;
@@ -4585,7 +4601,7 @@ function fluxoDados() {
           var cruza = (function() { var a = mesKey(w.ini.getMonth() + 1, w.ini.getFullYear()), b = mesKey(w.fim.getMonth() + 1, w.fim.getFullYear()); return a !== b; })();
           ks.forEach(function(k) {
             var pm = porMes[k]; var v = ks.length === 1 ? din : din * pm.dias / total;
-            add(r.influId, pm.mes, pm.ano, v, cruza ? { camp: c.nome, semana: 'S' + w.n + ' ' + getMesLabel(mesId).slice(0, 3), periodo: fmtDM(w.ini) + '–' + fmtDM(w.fim), dias: pm.dias, total: total, base: base, valor: v, din: din } : null);
+            add(r.influId, pm.mes, pm.ano, v, (cruza && ks.length > 1) ? { camp: c.nome, semana: 'S' + w.n + ' ' + getMesLabel(mesId).slice(0, 3), periodo: fmtDM(w.ini) + '–' + fmtDM(w.fim), dias: pm.dias, total: total, base: base, valor: v, din: din } : null);
           });
         });
       });
@@ -4610,12 +4626,17 @@ function payAllMonth(mk) {
 }
 
 function renderFluxo() {
+  var cm = document.getElementById('cfgPagMeses'), cd = document.getElementById('cfgPagDia');
+  if (cm && document.activeElement !== cm) cm.value = cfgPagMeses();
+  if (cd && document.activeElement !== cd) cd.value = cfgPagDia() || '';
+  var rt = document.getElementById('fluxoRegraTxt'); if (rt) rt.textContent = 'competência + ' + cfgPagMeses() + ' mês' + (cfgPagMeses() === 1 ? '' : 'es') + (cfgPagDia() ? ', dia ' + cfgPagDia() : '');
+  var cfgBox = document.getElementById('fluxoCfg'); if (cfgBox) cfgBox.style.display = currentUserRole === 'editor' ? '' : 'none';
   var FD = fluxoDados();
   var influData = FD.influData, compMesMap = FD.compMesMap, detalhes = FD.detalhes;
 
   var pagMeses = Object.keys(compMesMap).sort().map(function(key) {
     var c = compMesMap[key];
-    return { key: key, compLabel: MONTH_NAMES[c.compMes] + ' ' + c.compAno, pagLabel: MONTH_NAMES[c.pagMes] + ' ' + c.pagAno };
+    return { key: key, compLabel: MONTH_NAMES[c.compMes] + ' ' + c.compAno, pagLabel: (cfgPagDia() ? String(cfgPagDia()).padStart(2, '0') + '/' + String(c.pagMes).padStart(2, '0') + '/' + c.pagAno : MONTH_NAMES[c.pagMes] + ' ' + c.pagAno) };
   });
 
   var influIds = Object.keys(influData).map(Number);
@@ -5021,7 +5042,7 @@ function snapshotParaSalvar() {
   collectInfoBlocks();
   return {
     influs: influs, campanhas: campanhas,
-    infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, scoreConfig: scoreConfig, campanhasCatalogo: campanhasCatalogo, meses: mesesParaSalvar(), caudaLonga: caudaLonga,
+    infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, scoreConfig: scoreConfig, campanhasCatalogo: campanhasCatalogo, meses: mesesParaSalvar(), caudaLonga: caudaLonga, clienteConfig: clienteConfig,
     updatedBy: currentUser ? currentUser.email : '',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -5082,6 +5103,7 @@ function loadFromFirestore() {
       if (d.meses) restaurarMeses(d.meses);
       if (d.campanhasCatalogo) campanhasCatalogo = d.campanhasCatalogo;
       caudaLonga = d.caudaLonga || {};
+      if (d.clienteConfig) clienteConfig = Object.assign({ pagamentoMeses: 1, pagamentoDia: 25 }, d.clienteConfig);
       sanitizeIds();
       migrarCatalogo();
       migrarCupons();
