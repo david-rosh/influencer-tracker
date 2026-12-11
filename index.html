@@ -901,7 +901,7 @@ tr:hover .row-del { opacity: 1; }
 <!-- PAGE: FLUXO DE PAGAMENTOS -->
 <div class="page" id="page-fluxo">
   <div class="page-title">Fluxo de Pagamentos</div>
-  <div class="page-sub">Pagamentos consolidados por influenciador · competência pelo <b>mês civil</b> da postagem, pagamento na competência + 2 meses · semanas que cruzam dois meses são rateadas por dia (ex.: 28/09 a 04/10 → 3/7 em setembro e 4/7 em outubro)</div>
+  <div class="page-sub">Pagamentos consolidados por influenciador · competência pelo <b>mês civil</b> da postagem, pagamento na competência + 2 meses · numa semana que cruza dois meses, o valor segue as datas dos posts (sem dias definidos, rateio pelos 7 dias corridos)</div>
   <div class="fluxo-cards" id="fluxo-cards"></div>
   <div class="fluxo-table-wrap">
     <table class="fluxo-table">
@@ -2030,13 +2030,15 @@ function impProcessarTexto(text) {
       var tipoRaw = String(r['Post Content Type'] || '').toLowerCase();
       var kind = /story|stories/.test(tipoRaw) ? 'stories' : 'feed';
       var views = impNum(r['View']); if (views === null) views = impNum(r['Organic View']);
-      var eng = impNum(r['Total Engagements']);
-      if (eng === null) { eng = 0; ['Like','Comment','Replies','Shares','Saves','Instagram Story Sticker Taps','Link Clicks','Clicks'].forEach(function(k) { eng += impNum(r[k]) || 0; }); }
+      var eng;
+      if (kind === 'stories') { eng = impNum(r['Like']); } // stories: só curtidas (vêm do analytics do influenciador)
+      else { eng = impNum(r['Total Engagements']); if (eng === null) { eng = 0; ['Like','Comment','Replies','Shares','Saves','Instagram Reposts'].forEach(function(k) { eng += impNum(r[k]) || 0; }); } }
+      var semEng = eng === null;
       var inf = influPorHandle(handle);
       var sd = semanaDaData(d);
       var key = normHandle(handle) + '|' + (sd.mesId || sd.mes + '-' + sd.ano) + '|' + sd.n + '|' + kind;
-      if (!grupos[key]) grupos[key] = { key: key, handle: handle, nome: r['Profile Name'] || '', inf: inf, kind: kind, sd: sd, posts: 0, views: 0, eng: 0, datas: [], urls: [] };
-      var g = grupos[key]; g.posts++; g.views += views || 0; g.eng += eng || 0; if (g.datas.indexOf(toISO(d)) < 0) g.datas.push(toISO(d)); if (r['Post URL']) g.urls.push(r['Post URL']);
+      if (!grupos[key]) grupos[key] = { key: key, handle: handle, nome: r['Profile Name'] || '', inf: inf, kind: kind, sd: sd, posts: 0, views: 0, eng: 0, semEng: 0, datas: [], urls: [] };
+      var g = grupos[key]; g.posts++; g.views += views || 0; g.eng += eng || 0; if (semEng) g.semEng++; if (g.datas.indexOf(toISO(d)) < 0) g.datas.push(toISO(d)); if (r['Post URL']) g.urls.push(r['Post URL']);
     }); });
     itens = Object.keys(grupos).map(function(k) { return grupos[k]; });
   } else {
@@ -2091,6 +2093,7 @@ function impAvaliar(it) {
   if (!neg) { it.status = 'warn'; it.msg = 'semana sem ' + (it.kind === 'stories' ? 'stories' : 'feed') + ' negociado'; return; }
   if (temV) { it.status = 'info'; it.msg = 'já preenchido (' + fmtNum(it.kind === 'stories' ? r.stViews : r.fdViews) + ' views)'; return; }
   it.status = 'ok'; it.msg = it.posts !== neg ? it.posts + ' post' + (it.posts > 1 ? 's' : '') + ' no export, ' + neg + ' negociado' + (neg > 1 ? 's' : '') : 'pronto';
+  if (it.kind === 'stories' && it.semEng) it.msg += ' · sem curtidas no export, preencher engajamento à mão';
 }
 function impSetDestino(i, idx) { var it = impState.itens[i]; it.destino = it.opcoes[idx]; impAvaliar(it); renderImpPreview(); }
 function impSetInflu(i, influId) {
@@ -2128,12 +2131,12 @@ function renderImpPreview(soContagem) {
         '<td><b>' + esc(it.inf ? it.inf.handle : '@' + normHandle(it.handle)) + '</b>' + (it.nome && !it.inf ? '<br><small style="color:var(--ink-3)">' + esc(it.nome) + '</small>' : '') + '</td>' +
         '<td>' + sel(it, i) + '</td>' +
         (isPosts
-          ? '<td>' + (it.kind === 'stories' ? 'Stories' : 'Feed') + '</td><td class="num">' + it.posts + '</td><td class="num">' + fmtNum(it.views) + '</td><td class="num">' + fmtNum(it.eng) + '</td><td style="font-size:11px;color:var(--ink-3)">' + it.datas.map(function(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }).join(', ') + '</td>'
+          ? '<td>' + (it.kind === 'stories' ? 'Stories' : 'Feed') + '</td><td class="num">' + it.posts + '</td><td class="num">' + fmtNum(it.views) + '</td><td class="num">' + (it.kind === 'stories' && it.semEng === it.posts ? '<span class="vz">—</span>' : fmtNum(it.eng)) + '</td><td style="font-size:11px;color:var(--ink-3)">' + it.datas.map(function(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }).join(', ') + '</td>'
           : '<td style="font-size:11px">' + Object.keys(it.codes).join(', ') + '</td><td class="num">' + fmtNum(it.orders) + '</td><td class="num">' + fmtNum(it.redeems) + '</td><td class="num">' + (it.gmvUsd > 0 ? (it.gmv > 0 ? fmtMoney2(it.gmv) + '<br><small style="color:var(--ink-4)">US$ ' + fmtBR(it.gmvUsd, 2) + (it.cotacao ? ' · ' + fmtBR(it.cotacao, 4) : '') + '</small>' : '<span class="imp-st imp-warn">US$ ' + fmtBR(it.gmvUsd, 2) + ' · sem cotação</span>') : fmtMoney2(0)) + '</td><td class="num">' + it.datas.length + '</td>') +
         '<td>' + st(it) + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="imp-note">' + (isPosts
-      ? 'Views = coluna <b>View</b> (ou Organic View). Engajamento = <b>Total Engagements</b>; quando vazio (stories), soma de curtidas, comentários, respostas, compartilhamentos, salvamentos, toques em sticker e cliques. Posts do mesmo influenciador na mesma semana são somados. Linhas "já preenchido" só entram com "Sobrescrever" marcado.'
+      ? 'Views = coluna <b>View</b> (ou Organic View). Engajamento: em <b>Reels</b>, Total Engagements (curtidas, comentários, salvamentos, compartilhamentos); em <b>stories</b>, só as curtidas (coluna Like). Se as curtidas não vierem no export, as views entram e o engajamento fica para preencher à mão. Posts do mesmo influenciador na mesma semana são somados. Linhas "já preenchido" só entram com "Sobrescrever" marcado.'
       : 'Só entram cupons cadastrados em algum influenciador' + (impState.ignorados ? ' (' + impState.ignorados + ' linhas de outros cupons ignoradas)' : '') + '. Pedidos, resgates e GMV são somados por semana. O GMV vem em US$ e é convertido pela PTAX de venda de cada dia (Banco Central); digite uma cotação fixa para substituir. Semanas sem post negociado entram como <b>cauda longa</b>, acompanhadas à parte e somadas no fechamento do mês.') + '</div>';
 }
 function aplicarImportacao() {
@@ -2151,7 +2154,7 @@ function aplicarImportacao() {
     var s = it.destino.row.semanas[it.sd.n]; if (!s.resultado) s.resultado = {};
     var r = s.resultado;
     if (it.kind === 'cupom') { r.orders = Math.round(it.orders); r.redeems = Math.round(it.redeems); r.vendas = Math.round(it.gmv * 100) / 100; if (it.gmvUsd) { r.vendasUsd = Math.round(it.gmvUsd * 100) / 100; r.cotacao = it.cotacao || null; } }
-    else if (it.kind === 'stories') { r.stViews = Math.round(it.views); r.stEng = Math.round(it.eng); }
+    else if (it.kind === 'stories') { r.stViews = Math.round(it.views); if (it.semEng < it.posts) r.stEng = Math.round(it.eng); }
     else { r.fdViews = Math.round(it.views); r.fdEng = Math.round(it.eng); }
     if (it.kind !== 'cupom' && marcarDias) {
       var neg = parseInt(s[it.kind]) || 0; var dias = (s[it.kind + 'Dias'] || []).slice();
@@ -3309,6 +3312,13 @@ function influResultados() {
       });
     });
   });
+  // Cauda longa de cupons entra na conversão do influenciador (fechamento do mês)
+  Object.keys(caudaLonga).forEach(function(mesId) { (caudaLonga[mesId] || []).forEach(function(c) {
+    var b = by[c.influId]; if (!b) return;
+    b.cauda = b.cauda || { orders: 0, vendas: 0 }; b.cauda.orders += c.orders || 0; b.cauda.vendas += c.vendas || 0;
+    if (c.vendas > 0) { b.vendas += c.vendas; if (!b.nGMV) { b.nGMV = 1; b.invGMV = b.invRes; } }
+    if (c.orders > 0) { b.orders += c.orders; if (!b.nOrd) { b.nOrd = 1; b.invOrd = b.invRes; } }
+  }); });
   return Object.keys(by).map(function(k) {
     var b = by[k];
     accFinal(b);
@@ -3369,7 +3379,7 @@ function renderRanking() {
     geral:       { pos:'posGeral', score:'scoreGeral', tier:'tierGeral', sub:'Score Geral — média ponderada de awareness, engajamento, conversão (ROI ou custo por pedido) e CPM', cols: function(b) { return '<td class="num">' + Math.round(b.scoreAw) + ' <span class="rk-muted">(' + b.posAw + 'º)</span></td><td class="num">' + Math.round(b.scoreEn) + ' <span class="rk-muted">(' + b.posEn + 'º)</span></td><td class="num">' + Math.round(b.scoreRo) + ' <span class="rk-muted">(' + (b.posRo ? b.posRo + 'º' : 'sem dado') + ')</span></td><td class="num">' + Math.round(b.scoreCp) + ' <span class="rk-muted">(' + b.posCp + 'º)</span></td>'; }, hd: '<th class="num">Awareness</th><th class="num">Engajamento</th><th class="num">ROI</th><th class="num">CPM</th>' },
     awareness:   { pos:'posAw', score:'scoreAw', tier:'tierAw', sub:'Awareness — alcance total (views) nas semanas fechadas', cols: function(b) { return '<td class="num"><b>' + fmtNum(b.views) + '</b> views</td><td class="num">' + b.posts + ' posts</td><td class="num">' + fmt(b.inv) + '</td>'; }, hd: '<th class="num">Alcance</th><th class="num">Posts</th><th class="num">Investimento</th>' },
     engajamento: { pos:'posEn', score:'scoreEn', tier:'tierEn', sub:'Engajamento — interações ÷ views nas semanas fechadas', cols: function(b) { return '<td class="num"><b>' + fmtPct(b.taxa) + '</b></td><td class="num">' + fmtNum(b.eng) + ' interações</td><td class="num">' + fmtNum(b.views) + ' views</td>'; }, hd: '<th class="num">Taxa</th><th class="num">Interações</th><th class="num">Alcance</th>' },
-    roi:         { pos:'posRo', score:'scoreRo', tier:'tierRo', sub:'Conversão — ROI = (GMV − investimento) ÷ investimento; sem GMV, custo por pedido (investimento ÷ pedidos). Cada grupo é ranqueado à parte.', cols: function(b) { return '<td class="num"><b>' + convCell(b) + '</b>' + (b.convTipo ? ' <span class="rk-muted">' + (b.convTipo === 'roi' ? 'ROI' : 'custo/pedido') + ' · ' + b.nRo + ' no grupo</span>' : '') + '</td><td class="num">' + (b.nGMV ? fmt(b.vendas) : '—') + '</td><td class="num">' + (b.nOrd ? fmtNum(b.orders) : '—') + '</td><td class="num">' + fmt(b.inv) + '</td>'; }, hd: '<th class="num">ROI / custo por pedido</th><th class="num">GMV</th><th class="num">Pedidos</th><th class="num">Investimento</th>' },
+    roi:         { pos:'posRo', score:'scoreRo', tier:'tierRo', sub:'Conversão — ROI = (GMV − investimento) ÷ investimento; sem GMV, custo por pedido (investimento ÷ pedidos). Cada grupo é ranqueado à parte.', cols: function(b) { return '<td class="num"><b>' + convCell(b) + '</b>' + (b.convTipo ? ' <span class="rk-muted">' + (b.convTipo === 'roi' ? 'ROI' : 'custo/pedido') + ' · ' + b.nRo + ' no grupo</span>' : '') + '</td><td class="num">' + (b.nGMV ? fmt(b.vendas) + (b.cauda && b.cauda.vendas ? ' <span class="rk-muted" data-tip="Inclui ' + fmt(b.cauda.vendas) + ' de cauda longa de cupons">+cauda</span>' : '') : '—') + '</td><td class="num">' + (b.nOrd ? fmtNum(b.orders) : '—') + '</td><td class="num">' + fmt(b.inv) + '</td>'; }, hd: '<th class="num">ROI / custo por pedido</th><th class="num">GMV</th><th class="num">Pedidos</th><th class="num">Investimento</th>' },
     cpm:         { pos:'posCp', score:'scoreCp', tier:'tierCp', sub:'CPM — custo por mil views nas semanas fechadas (menor é melhor)', cols: function(b) { return '<td class="num"><b>' + (isFinite(b.cpm) ? fmtMoney2(b.cpm) : '—') + '</b></td><td class="num">' + fmt(b.inv) + '</td><td class="num">' + fmtNum(b.views) + ' views</td>'; }, hd: '<th class="num">CPM</th><th class="num">Investimento</th><th class="num">Alcance</th>' }
   }[rankView];
   var sub = document.getElementById('rankSub'); if (sub) sub.textContent = cfg.sub;
@@ -3718,19 +3728,19 @@ function openDiasModal(mesId, campId, rowId, n, kind) {
 }
 var FORMATOS = [
   { id:'reels',    label:'Reels' },
-  { id:'combo',    label:'Combo (Reels + stories)' },
+  { id:'combo',    label:'Combo (sequência de até 4 stories)' },
   { id:'tiktok',   label:'TikTok' },
   { id:'estatico', label:'Estático' },
   { id:'stories',  label:'Só stories' }
 ];
 // Rótulo do formato de um evento: stories são sempre "Stories"; o formato (Reels, combo, TikTok, estático) descreve o post de feed
 function evFormatoLabel(ev) {
-  if (ev.kind === 'stories') return '';
+  if (ev.kind === 'stories') return ev.formato === 'combo' ? 'Combo' : '';
   var f = formatoInfo(ev.formato); return f ? f.label.split(' ')[0] : 'Feed';
 }
 function evFormatoPill(ev) {
-  if (ev.kind === 'stories') return '<span class="fmt-pill fmt-stories">Stories' + (ev.formato === 'combo' ? ' · combo' : '') + '</span>';
-  return ev.formato ? formatoPill(ev.formato) : '<span class="cl-sem">—</span>';
+  if (ev.kind === 'stories') return ev.formato === 'combo' ? '<span class="fmt-pill fmt-combo">Combo</span>' : '<span class="fmt-pill fmt-stories">Stories</span>';
+  return ev.formato && ev.formato !== 'combo' && ev.formato !== 'stories' ? formatoPill(ev.formato) : '<span class="cl-sem">—</span>';
 }
 function formatoInfo(id) { return FORMATOS.find(function(f) { return f.id === id; }) || null; }
 function formatoPill(id, kind) {
@@ -4561,13 +4571,21 @@ function fluxoDados() {
         if (!r.semanas) { var d0 = rowTotals(r).din; if (d0) add(r.influId, mes, ano, d0, null); return; }
         getWeeks(mesId).forEach(function(w) {
           var s = r.semanas[w.n]; var din = s ? (parseFloat(s.din) || 0) : 0; if (!din) return;
-          // dias da semana por mês civil
-          var porMes = {};
-          for (var d = 0; d < 7; d++) { var dt = new Date(w.ini); dt.setDate(w.ini.getDate() + d); var k = mesKey(dt.getMonth() + 1, dt.getFullYear()); if (!porMes[k]) porMes[k] = { mes: dt.getMonth() + 1, ano: dt.getFullYear(), dias: 0 }; porMes[k].dias++; }
+          // competência = mês de postagem. Com os dias de postagem definidos, o valor segue os posts;
+          // sem dias definidos, rateio pelos 7 dias corridos da semana.
+          var porMes = {}, base = 'dias', total = 0;
+          var postDias = (s.storiesDias || []).concat(s.feedDias || []).filter(function(iso) { var dt = new Date(iso + 'T12:00:00'); return dt >= w.ini && dt <= new Date(w.fim.getFullYear(), w.fim.getMonth(), w.fim.getDate(), 23, 59, 59); });
+          if (postDias.length) {
+            base = 'posts';
+            postDias.forEach(function(iso) { var dt = new Date(iso + 'T12:00:00'); var k = mesKey(dt.getMonth() + 1, dt.getFullYear()); if (!porMes[k]) porMes[k] = { mes: dt.getMonth() + 1, ano: dt.getFullYear(), dias: 0 }; porMes[k].dias++; total++; });
+          } else {
+            for (var d = 0; d < 7; d++) { var dt = new Date(w.ini); dt.setDate(w.ini.getDate() + d); var k = mesKey(dt.getMonth() + 1, dt.getFullYear()); if (!porMes[k]) porMes[k] = { mes: dt.getMonth() + 1, ano: dt.getFullYear(), dias: 0 }; porMes[k].dias++; total++; }
+          }
           var ks = Object.keys(porMes);
+          var cruza = (function() { var a = mesKey(w.ini.getMonth() + 1, w.ini.getFullYear()), b = mesKey(w.fim.getMonth() + 1, w.fim.getFullYear()); return a !== b; })();
           ks.forEach(function(k) {
-            var pm = porMes[k]; var v = ks.length === 1 ? din : din * pm.dias / 7;
-            add(r.influId, pm.mes, pm.ano, v, ks.length > 1 ? { camp: c.nome, semana: 'S' + w.n + ' ' + getMesLabel(mesId).slice(0, 3), periodo: fmtDM(w.ini) + '–' + fmtDM(w.fim), dias: pm.dias, valor: v, total: din } : null);
+            var pm = porMes[k]; var v = ks.length === 1 ? din : din * pm.dias / total;
+            add(r.influId, pm.mes, pm.ano, v, cruza ? { camp: c.nome, semana: 'S' + w.n + ' ' + getMesLabel(mesId).slice(0, 3), periodo: fmtDM(w.ini) + '–' + fmtDM(w.fim), dias: pm.dias, total: total, base: base, valor: v, din: din } : null);
           });
         });
       });
@@ -4738,9 +4756,9 @@ function renderFluxo() {
         var chip = document.createElement('div');
         chip.className = 'payment-chip' + (pago ? ' pago' : '');
         var dets = (detalhes[iid] && detalhes[iid][pm.key]) || [];
-        var rateioTxt = dets.length ? '<span class="chip-rateio">⇄ rateio</span>' : '';
+        var rateioTxt = dets.length ? '<span class="chip-rateio">⇄ ' + (dets.every(function(d) { return d.base === 'posts'; }) ? 'semana cruzada' : 'rateio por dias') + '</span>' : '';
         chip.innerHTML = '<span class="chip-val">' + fmt(val) + '</span><span class="chip-label">' + (pago ? '✓ Pago' : 'Marcar pago') + '</span>' + rateioTxt;
-        if (dets.length) chip.dataset.tip = 'Inclui rateio por dia:\n' + dets.map(function(d) { return '• ' + d.semana + ' (' + d.periodo + ') · ' + d.camp + ': ' + d.dias + '/7 dias → ' + fmt(d.valor) + ' de ' + fmt(d.total); }).join('\n');
+        if (dets.length) chip.dataset.tip = 'Semana que cruza dois meses, competência pelo mês de postagem:\n' + dets.map(function(d) { return '• ' + d.semana + ' (' + d.periodo + ') · ' + d.camp + ': ' + (d.base === 'posts' ? d.dias + ' de ' + d.total + ' posts neste mês' : d.dias + '/7 dias corridos (dias de postagem não definidos)') + ' → ' + fmt(d.valor) + ' de ' + fmt(d.din); }).join('\n');
         chip.addEventListener('click', (function(id, key) { return function() { togglePagamento(id, key); }; })(iid, pm.key));
         td.appendChild(chip);
       }
