@@ -635,6 +635,16 @@ tr:hover .row-del { opacity: 1; }
 .cauda-sub { font-size:11px; color:var(--ink-3); font-weight:500; margin-left:8px; }
 .imp-cot { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-2); }
 .imp-cot input { width:90px; padding:5px 8px; font-size:12px; margin:0; }
+/* Modo leitura (perfil viewer, ex.: login da Rappi) */
+body.ro input:not(.ro-ok):not([type=file]), body.ro select:not(.ro-ok), body.ro textarea:not(.ro-ok) { pointer-events:none; }
+body.ro input:not(.ro-ok):not([type=checkbox]):not([type=range]), body.ro select:not(.ro-ok), body.ro textarea:not(.ro-ok) { background:transparent !important; border-color:transparent !important; box-shadow:none !important; appearance:none; -webkit-appearance:none; }
+body.ro input::placeholder { color:transparent; }
+body.ro .ro-hide, body.ro [onclick*="openInfluModal"], body.ro [onclick*="openCampanhaModal"], body.ro [onclick*="openCatModal"], body.ro [onclick*="addInfoRow"], body.ro [onclick*="openMonthModal"],
+body.ro [onclick*="addRow("], body.ro [onclick*="removeRow("], body.ro [onclick*="removeCampanha"], body.ro [onclick*="deleteInflu"], body.ro [onclick*="removeInfoRow"], body.ro [onclick*="openImpModal"],
+body.ro [onclick*="importarBackup"], body.ro [onclick*="removerCauda"], body.ro [onclick*="deleteCat"], body.ro [onclick*="editBudget"], body.ro [onclick*="saveBudget"], body.ro [onclick*="saveScoreConfig"], body.ro [onclick*="setScorePreset"], body.ro [onclick*="openBackupModal"], body.ro #backupBtn, body.ro [onclick*="addCupomRow"], body.ro [onclick*="mudarStatusInflu"], body.ro [onclick*="openEditCat"], body.ro [onclick*="excluirCat"],
+body.ro .mes-tab-new, body.ro .mes-tab-imp, body.ro .cal-reset, body.ro .modal-footer .btn-primary, body.ro #fluxoCfg, body.ro .payment-chip .chip-label, body.ro [data-tab="curadoria"], body.ro .influ-status-seg, body.ro .cur-section { display:none !important; }
+body.ro .ro-badge { display:inline-flex; align-items:center; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:999px; background:#FEF3C7; color:#92400E; border:1px solid #FDE68A; }
+.ro-badge { display:none; }
 .conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
@@ -1174,7 +1184,7 @@ tr:hover .row-del { opacity: 1; }
           <select class="form-select" id="f-estado"><option value="">—</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select></div>
       </div>
       <div class="form-group"><label class="form-label">Cupons <span class="form-hint">um por campanha, com rótulo</span></label>
-        <div class="cupons-list" id="f-cupons"></div>
+        <div class="cupons-list" id="f-cupons"></div><datalist id="cupom-cats"></datalist>
         <button type="button" class="cupom-add" onclick="addCupomRow()" style="margin-top:6px">+ adicionar cupom</button>
       </div>
       <div class="form-row">
@@ -1778,7 +1788,7 @@ function buildInfluCard(inf) {
       f('CPM de referência', inf.cpmRef ? fmtMoney2(inf.cpmRef) : '') +
       f('Escopo', inf.escopo, true) +
       f('Por que esse influenciador', nl2br(inf.porque), true) +
-      (function() { var ft = calcFit(inf), cu = curDe(inf); return f('Score FIT', ft.completo ? fitChip(inf) + ' <small style="color:var(--ink-3);font-weight:500">views ' + fmtPct(ft.perfViews, 0) + ' · engaj. ' + fmtPct(ft.perfEng, 0) + ' da média dos similares · aderência ' + fmtFit(ft.nota) + '/5' + (ft.cpm !== null ? ' · CPM curadoria ' + fmtMoney2(ft.cpm) : '') + '</small>' : '', true, '<span class="fit-chip fit-incompleto">incompleto · falta ' + ft.faltam.join(', ') + '</span>'); })() +
+      (function() { var ft = calcFit(inf), cu = curDe(inf); if (currentUserRole !== 'editor') return f('Score FIT', ft.completo ? fitChip(inf) : '', true, '<span class="fit-chip fit-incompleto">não calculado</span>'); return f('Score FIT', ft.completo ? fitChip(inf) + ' <small style="color:var(--ink-3);font-weight:500">views ' + fmtPct(ft.perfViews, 0) + ' · engaj. ' + fmtPct(ft.perfEng, 0) + ' da média dos similares · aderência ' + fmtFit(ft.nota) + '/5' + (ft.cpm !== null ? ' · CPM curadoria ' + fmtMoney2(ft.cpm) : '') + '</small>' : '', true, '<span class="fit-chip fit-incompleto">incompleto · falta ' + ft.faltam.join(', ') + '</span>'); })() +
     '</div>';
   }
   var tabBtn = function(id, label) { return '<button class="ic-tab' + (tab === id ? ' active' : '') + '" onclick="setInfluCardTab(' + inf.id + ',\'' + id + '\')">' + label + '</button>'; };
@@ -1839,7 +1849,7 @@ function openInfluModal(id, statusInicial) {
       document.getElementById('f-nome').value = inf.nome;
       document.getElementById('f-handle').value = inf.handle;
       document.getElementById('f-link').value = inf.link;
-      document.getElementById('f-cupons').innerHTML = ''; cuponsDe(inf).forEach(addCupomRow);
+      montarCupomDatalist(); document.getElementById('f-cupons').innerHTML = ''; cuponsDe(inf).forEach(addCupomRow);
       document.getElementById('f-tamanho').value = inf.tamanho || '';
       document.getElementById('f-estado').value = inf.estado || '';
       document.getElementById('f-seguidores').value = inf.seguidores || '';
@@ -1859,6 +1869,7 @@ function openInfluModal(id, statusInicial) {
       montarCatChips(cu.catIds || []); montarNotaSelects(cu.notas || {});
     }
   } else {
+    montarCupomDatalist();
     ['f-nome','f-handle','f-link','f-tamanho','f-estado','f-seguidores','f-mediaviews','f-taxaeng','f-audloc','f-faixa','f-escopo','f-cpmref','f-porque'].forEach(id => document.getElementById(id).value = '');
     document.getElementById('f-cupons').innerHTML = '';
     ['f-orcamento','f-refviews','f-refeng','f-curobs'].forEach(function(x) { document.getElementById(x).value = ''; });
@@ -1882,6 +1893,14 @@ function sugerirTier() {
   var t = tierPorSeguidores(n);
   if (t && !sel.value) sel.value = t;
   if (hint) hint.textContent = t ? 'sugerido pelos seguidores: ' + tamanhoInfo(t).label : '';
+}
+// Modo leitura: viewer navega por tudo (menos Fluxo e Curadoria) sem editar nem salvar
+function aplicarModoLeitura() {
+  var ro = currentUserRole !== 'editor';
+  document.body.classList.toggle('ro', ro);
+  // controles de navegação/filtro continuam ativos
+  ['curBusca','repIni','repFim','repSortSel','cdSortSel','calCampFiltro','calInfluFiltro','curCamp','curStatus','curClasse','datePopupInput'].forEach(function(id) { var e = document.getElementById(id); if (e) e.classList.add('ro-ok'); });
+  if (ro && document.getElementById('page-curadoria') && document.getElementById('page-curadoria').classList.contains('active')) { var t = document.querySelector('[data-tab="cadastro"]'); if (t) showTab('cadastro', t); }
 }
 // ── CAUDA LONGA DE CUPONS ──
 function caudaDoMes(mesId) { return caudaLonga[mesId] || []; }
@@ -2094,6 +2113,10 @@ function impProcessarTexto(text) {
       it.status = 'warn'; it.msg = 'sem negociação nessa semana'; it.incluir = false; return;
     }
     it.destino = it.opcoes[0];
+    if (it.kind === 'cupom' && it.opcoes.length > 1) { // cupom vinculado a uma campanha escolhe a linha certa
+      var cats = Object.keys(it.codes).map(function(c) { return cupomCatId(it.inf, c); }).filter(Boolean);
+      var alvo = it.opcoes.find(function(o) { return cats.indexOf(o.camp.catId) >= 0; }); if (alvo) { it.destino = alvo; it.porCupom = true; }
+    }
     impAvaliar(it);
   });
   itens.sort(function(a, b) { return (a.sd.ano - b.sd.ano) || (a.sd.mes - b.sd.mes) || ((a.sd.n || 0) - (b.sd.n || 0)) || String(a.handle).localeCompare(String(b.handle)); });
@@ -2131,7 +2154,7 @@ function renderImpPreview(soContagem) {
   var st = function(it) { return '<span class="imp-st imp-' + it.status + '">' + it.msg + '</span>'; };
   var sel = function(it, i) {
     if (!it.inf) return '<select onchange="impSetInflu(' + i + ', this.value)"><option value="">vincular a…</option>' + influs.slice().sort(function(a, b) { return a.handle.localeCompare(b.handle); }).map(function(x) { return '<option value="' + x.id + '">' + esc(x.handle) + '</option>'; }).join('') + '</select>';
-    if (it.opcoes.length > 1) return '<select onchange="impSetDestino(' + i + ', this.value)">' + it.opcoes.map(function(o, k) { return '<option value="' + k + '"' + (it.destino === o ? ' selected' : '') + '>' + esc(o.camp.nome) + '</option>'; }).join('') + '</select>';
+    if (it.opcoes.length > 1) return '<select onchange="impSetDestino(' + i + ', this.value)">' + it.opcoes.map(function(o, k) { return '<option value="' + k + '"' + (it.destino === o ? ' selected' : '') + '>' + esc(o.camp.nome) + '</option>'; }).join('') + '</select>' + (it.porCupom ? ' <span class="imp-st imp-info" data-tip="Campanha escolhida pelo rótulo do cupom">pelo cupom</span>' : '');
     if (it.cauda) return '<span class="imp-st imp-info">cauda longa</span>';
     return it.destino ? esc(it.destino.camp.nome) : '<span class="vz">—</span>';
   };
@@ -2379,7 +2402,7 @@ function addCupomRow(c) {
   c = c || { rotulo: '', codigo: '' };
   var box = document.getElementById('f-cupons');
   var div = document.createElement('div'); div.className = 'cupom-row';
-  div.innerHTML = '<input class="form-input cupom-rotulo" placeholder="Rótulo (ex: Campanha X)" value="' + esc(c.rotulo) + '">' +
+  div.innerHTML = '<input class="form-input cupom-rotulo" list="cupom-cats" placeholder="Campanha (ex: Black Friday) ou Geral" value="' + esc(c.rotulo) + '">' +
     '<input class="form-input cupom-codigo" placeholder="CÓDIGO (ex: INFLU15OFF)" value="' + esc(c.codigo) + '" style="text-transform:uppercase">' +
     '<button type="button" class="cupom-del" title="Remover cupom" onclick="this.parentNode.remove()">✕</button>';
   box.appendChild(div);
@@ -2389,10 +2412,13 @@ function lerCupons() {
   var out = [];
   document.querySelectorAll('#f-cupons .cupom-row').forEach(function(r) {
     var rot = r.querySelector('.cupom-rotulo').value.trim(), cod = r.querySelector('.cupom-codigo').value.trim().toUpperCase();
-    if (cod) out.push({ rotulo: rot, codigo: cod });
+    var cat = catByNome(rot); // rótulo igual ao nome de uma campanha do catálogo vincula o cupom a ela
+    if (cod) out.push({ rotulo: rot, codigo: cod, catId: cat ? cat.id : null });
   });
   return out;
 }
+function montarCupomDatalist() { var dl = document.getElementById('cupom-cats'); if (dl) dl.innerHTML = '<option value="Geral">' + campanhasCatalogo.slice().sort(function(a, b) { return a.nome.localeCompare(b.nome); }).map(function(c) { return '<option value="' + esc(c.nome) + '">'; }).join(''); }
+function cupomCatId(inf, code) { var c = cuponsDe(inf).find(function(x) { return String(x.codigo).toUpperCase() === String(code).toUpperCase(); }); if (!c) return null; if (c.catId) return c.catId; var ct = catByNome(c.rotulo); return ct ? ct.id : null; }
 function nl2br(t) { return t ? String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').split('\n').join('<br>') : ''; }
 function fmtK(n) { n = parseInt(n) || 0; if (n >= 1000000) return (n/1000000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + 'M'; if (n >= 1000) return (n/1000).toLocaleString('pt-BR', { maximumFractionDigits: n >= 100000 ? 0 : 1 }) + 'k'; return String(n); }
 function closeInfluModal() { document.getElementById('influ-modal').classList.remove('open'); }
@@ -3503,7 +3529,7 @@ var SORT_OPTS = [
 ];
 function sortOpt(id) { return SORT_OPTS.find(function(o) { return o.id === id; }) || SORT_OPTS[0]; }
 function sortSelectHTML(id, atual, onchange, prefix) {
-  return '<label class="sort-wrap"><span>' + (prefix || 'Ordenar por') + '</span><select class="sort-select" id="' + id + '" onchange="' + onchange + '">' +
+  return '<label class="sort-wrap"><span>' + (prefix || 'Ordenar por') + '</span><select class="sort-select ro-ok" id="' + id + '" onchange="' + onchange + '">' +
     SORT_OPTS.map(function(o) { return '<option value="' + o.id + '"' + (o.id === atual ? ' selected' : '') + '>' + o.label + '</option>'; }).join('') + '</select></label>';
 }
 function sortValue(id, m, inf, stories, feed) {
@@ -4945,6 +4971,7 @@ function applyRolePermissions() {
     if (tabFluxo) {
       tabFluxo.style.display = (currentUserRole === 'editor') ? '' : 'none';
     }
+    aplicarModoLeitura();
   }).catch(function(e) {
     console.error('Role fetch error:', e);
     currentUserRole = 'viewer';
@@ -5065,6 +5092,7 @@ function saveNow() {
   });
 }
 function scheduleSave() {
+  if (currentUserRole !== 'editor') return;
   if (!currentUser) return;
   savePending = true;
   setSaveStatus('pending', 'Alterações não salvas…');
@@ -5137,6 +5165,8 @@ function initApp() {
     vb.style.cssText = 'font-size:10px;font-weight:700;color:#9CA3AF;border:1px solid #374151;border-radius:999px;padding:2px 8px;letter-spacing:.02em';
     vb.title = 'Dados: data/' + DATA_DOC;
     ha00.insertBefore(vb, ha00.firstChild);
+    var rb = document.createElement('span'); rb.className = 'ro-badge'; rb.textContent = 'Somente leitura'; rb.title = 'Seu acesso permite visualizar, sem editar';
+    ha00.insertBefore(rb, vb);
   }
   if (ha00 && !document.getElementById('saveStatus')) {
     var ss = document.createElement('span'); ss.id = 'saveStatus'; ss.className = 'save-status ok'; ss.textContent = 'Tudo salvo';
