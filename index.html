@@ -1126,6 +1126,25 @@ body.ro .ro-badge { display:inline-flex; align-items:center; font-size:10px; fon
   <div class="cal-grid" id="calGrid"></div>
   <div class="cal-list-wrap" id="calListWrap" style="display:none"></div>
 </div>
+<!-- USUÁRIOS (admin) -->
+<div class="modal-overlay" id="users-modal">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-hd"><div class="modal-title">Usuários e acessos</div><button class="modal-close" onclick="closeUsersModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-hint" style="margin-bottom:12px;font-size:12px;line-height:1.5">O acesso é sempre pela conta Google do e-mail cadastrado. <b>Equipe Rosh</b> edita tudo; <b>Cliente</b> só visualiza (sem Fluxo de Pagamentos e Curadoria). Quem não estiver na lista entra como cliente.</div>
+      <div class="form-row" style="align-items:flex-end">
+        <div class="form-group" style="margin:0"><label class="form-label">Nome</label><input class="form-input ro-ok" id="u-nome" placeholder="Ex: Bianca Palmieri"></div>
+        <div class="form-group" style="margin:0"><label class="form-label">E-mail (Google)</label><input class="form-input ro-ok" id="u-email" type="email" placeholder="nome@empresa.com"></div>
+      </div>
+      <div class="form-row" style="align-items:flex-end;margin-top:10px">
+        <div class="form-group" style="margin:0"><label class="form-label">Perfil</label><select class="form-select ro-ok" id="u-role"><option value="editor">Equipe Rosh (edita)</option><option value="viewer">Cliente (só visualiza)</option><option value="admin">Administrador Rosh (edita e gerencia usuários)</option></select></div>
+        <div class="form-group" style="margin:0"><button class="btn btn-primary" style="width:100%" onclick="salvarUsuario()">+ Adicionar</button></div>
+      </div>
+      <div class="imp-wrap" style="margin-top:16px"><table class="imp-tbl" id="users-tbl"><thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th></th></tr></thead><tbody id="users-tbody"><tr><td colspan="4" class="empty-info">Carregando…</td></tr></tbody></table></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeUsersModal()">Fechar</button></div>
+  </div>
+</div>
 <!-- IMPORTAR RESULTADOS -->
 <div class="modal-overlay" id="imp-modal">
   <div class="modal" style="max-width:1040px">
@@ -1898,6 +1917,7 @@ function sugerirTier() {
 function aplicarModoLeitura() {
   var ro = currentUserRole !== 'editor';
   document.body.classList.toggle('ro', ro);
+  var rb = document.querySelector('.ro-badge'); if (rb && MODO_APRESENTACAO) { rb.textContent = 'Modo apresentação'; rb.title = 'Visualização igual à do cliente. Para editar, abra o link sem ?view=1'; }
   // controles de navegação/filtro continuam ativos
   ['curBusca','repIni','repFim','repSortSel','cdSortSel','calCampFiltro','calInfluFiltro','curCamp','curStatus','curClasse','datePopupInput'].forEach(function(id) { var e = document.getElementById(id); if (e) e.classList.add('ro-ok'); });
   if (ro && document.getElementById('page-curadoria') && document.getElementById('page-curadoria').classList.contains('active')) { var t = document.querySelector('[data-tab="cadastro"]'); if (t) showTab('cadastro', t); }
@@ -1939,6 +1959,43 @@ function cotacaoDoDia(mapa, iso) { // última cotação disponível até a data
   return null;
 }
 
+// ── USUÁRIOS (coleção roles: doc = e-mail, { role, nome }) ──
+var ROLE_LABEL = { admin: 'Administrador Rosh', editor: 'Equipe Rosh', viewer: 'Cliente (visualização)' };
+function montarBotaoUsuarios() {
+  var ha = document.querySelector('.header-actions'); if (!ha || !currentUserIsAdmin || MODO_APRESENTACAO || document.getElementById('usersBtn')) return;
+  var b = document.createElement('button'); b.id = 'usersBtn'; b.className = 'btn btn-ghost btn-sm'; b.style.cssText = 'color:#9CA3AF;border-color:#374151'; b.textContent = 'Usuários';
+  b.addEventListener('click', openUsersModal);
+  var bk = document.getElementById('backupBtn'); if (bk) ha.insertBefore(b, bk); else ha.appendChild(b);
+}
+function openUsersModal() { document.getElementById('users-modal').classList.add('open'); ['u-nome','u-email'].forEach(function(id) { document.getElementById(id).value = ''; }); document.getElementById('u-role').value = 'editor'; carregarUsuarios(); }
+function closeUsersModal() { document.getElementById('users-modal').classList.remove('open'); }
+function carregarUsuarios() {
+  var tb = document.getElementById('users-tbody');
+  db.collection('roles').get().then(function(snap) {
+    var lista = []; snap.forEach(function(d) { var x = d.data() || {}; lista.push({ email: d.id, role: x.role || 'viewer', nome: x.nome || '' }); });
+    lista.sort(function(a, b) { return (a.role === b.role ? 0 : a.role === 'admin' ? -1 : b.role === 'admin' ? 1 : a.role === 'editor' ? -1 : 1) || a.email.localeCompare(b.email); });
+    tb.innerHTML = lista.length ? lista.map(function(u) {
+      var eu = String(u.email).toLowerCase() === String(currentUser.email).toLowerCase();
+      return '<tr><td>' + esc(u.nome) + (eu ? ' <span class="rk-muted">(você)</span>' : '') + '</td><td>' + esc(u.email) + '</td>' +
+        '<td><select class="st-sel ro-ok" onchange="mudarRoleUsuario(\'' + esc(u.email) + '\', this.value)"' + (eu ? ' disabled' : '') + '>' + ['editor','viewer','admin'].map(function(r) { return '<option value="' + r + '"' + (u.role === r ? ' selected' : '') + '>' + ROLE_LABEL[r] + '</option>'; }).join('') + '</select></td>' +
+        '<td>' + (eu ? '' : '<button class="cauda-del" title="Remover acesso" onclick="removerUsuario(\'' + esc(u.email) + '\')">✕</button>') + '</td></tr>';
+    }).join('') : '<tr><td colspan="4" class="empty-info">Nenhum usuário cadastrado além dos administradores fixos.</td></tr>';
+  }).catch(function(e) { tb.innerHTML = '<tr><td colspan="4" class="empty-info">Não consegui ler a lista de usuários (' + esc(e.message || e) + '). Confira as regras do Firestore para a coleção roles.</td></tr>'; });
+}
+function salvarUsuario() {
+  var nome = document.getElementById('u-nome').value.trim(), email = document.getElementById('u-email').value.trim().toLowerCase(), role = document.getElementById('u-role').value;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { showToast('Informe um e-mail válido', '⚠️'); return; }
+  db.collection('roles').doc(email).set({ role: role, nome: nome, criadoPor: currentUser.email, criadoEm: new Date().toISOString() }).then(function() {
+    showToast(email + ' cadastrado como ' + ROLE_LABEL[role], '✅', true); document.getElementById('u-nome').value = ''; document.getElementById('u-email').value = ''; carregarUsuarios();
+  }).catch(function(e) { showToast('Não foi possível salvar: ' + (e.message || e), '⚠️'); });
+}
+function mudarRoleUsuario(email, role) {
+  db.collection('roles').doc(email).set({ role: role }, { merge: true }).then(function() { showToast(email + ' → ' + ROLE_LABEL[role], '✅', true); carregarUsuarios(); }).catch(function(e) { showToast('Não foi possível alterar: ' + (e.message || e), '⚠️'); carregarUsuarios(); });
+}
+function removerUsuario(email) {
+  if (!confirm('Remover o acesso de ' + email + '? A pessoa passa a entrar como cliente (visualização).')) return;
+  db.collection('roles').doc(email).delete().then(function() { showToast('Acesso de ' + email + ' removido', '✅', true); carregarUsuarios(); }).catch(function(e) { showToast('Não foi possível remover: ' + (e.message || e), '⚠️'); });
+}
 // ── IMPORTAÇÃO DE RESULTADOS (Sprout + cupons Rappi) ──
 var impState = { tipo: 'posts', itens: [], nome: '' };
 function openImpModal() { impState = { tipo: impState.tipo || 'posts', itens: [], nome: '' }; document.getElementById('impPreview').innerHTML = ''; document.getElementById('impArquivo').textContent = ''; document.getElementById('impAplicar').disabled = true; document.getElementById('impFile').value = ''; setImpTipo(impState.tipo); document.getElementById('imp-modal').classList.add('open'); }
@@ -4953,6 +5010,11 @@ var db = firebase.firestore();
 var auth = firebase.auth();
 // Versão e documento de dados. A V3 grava em data/v3; na primeira abertura copia data/v2.
 var APP_VERSION = 'v3.0 (teste)';
+// Modo apresentação: ?view=1 (ou #view) força somente leitura mesmo para editor, para mostrar em tela como o cliente verá
+var MODO_APRESENTACAO = /[?&]view=1/.test(location.search) || location.hash === '#view';
+// Administradores: gerenciam usuários (coleção roles). Além destes, qualquer usuário com role 'admin'.
+var ADMIN_EMAILS = ['david@agenciarosh.com.br'];
+var currentUserIsAdmin = false;
 var DATA_DOC = 'v3';
 var DATA_DOC_ORIGEM = 'v2';
 var currentUser = null;
@@ -4966,12 +5028,16 @@ function hideLoginScreen() {
 function applyRolePermissions() {
   if (!currentUser) return;
   db.collection('roles').doc(currentUser.email).get().then(function(doc) {
-    currentUserRole = doc.exists ? doc.data().role : 'viewer';
+    var roleDoc = doc.exists ? doc.data().role : 'viewer';
+    currentUserIsAdmin = roleDoc === 'admin' || ADMIN_EMAILS.indexOf(String(currentUser.email).toLowerCase()) >= 0;
+    currentUserRole = (roleDoc === 'editor' || roleDoc === 'admin' || currentUserIsAdmin) ? 'editor' : 'viewer';
+    if (MODO_APRESENTACAO) currentUserRole = 'viewer';
     var tabFluxo = document.getElementById('tabFluxo');
     if (tabFluxo) {
       tabFluxo.style.display = (currentUserRole === 'editor') ? '' : 'none';
     }
     aplicarModoLeitura();
+    montarBotaoUsuarios();
   }).catch(function(e) {
     console.error('Role fetch error:', e);
     currentUserRole = 'viewer';
@@ -5167,6 +5233,8 @@ function initApp() {
     ha00.insertBefore(vb, ha00.firstChild);
     var rb = document.createElement('span'); rb.className = 'ro-badge'; rb.textContent = 'Somente leitura'; rb.title = 'Seu acesso permite visualizar, sem editar';
     ha00.insertBefore(rb, vb);
+    // o perfil pode já ter sido resolvido antes do cabeçalho existir
+    setTimeout(function() { aplicarModoLeitura(); montarBotaoUsuarios(); }, 0);
   }
   if (ha00 && !document.getElementById('saveStatus')) {
     var ss = document.createElement('span'); ss.id = 'saveStatus'; ss.className = 'save-status ok'; ss.textContent = 'Tudo salvo';
