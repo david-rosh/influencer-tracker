@@ -628,6 +628,13 @@ tr:hover .row-del { opacity: 1; }
 .imp-wrap { max-height:46vh; overflow:auto; border:1px solid var(--border); border-radius:10px; }
 .imp-note { font-size:11px; color:var(--ink-3); margin-top:8px; line-height:1.5; }
 .mes-tab-imp { margin-left:auto; }
+.cauda-tbl td.num, .cauda-tbl th.num { text-align:right; font-variant-numeric:tabular-nums; }
+.cauda-tot td { font-weight:800; background:var(--bg); }
+.cauda-del { border:none; background:none; color:var(--ink-4); cursor:pointer; font-size:12px; }
+.cauda-del:hover { color:#B91C1C; }
+.cauda-sub { font-size:11px; color:var(--ink-3); font-weight:500; margin-left:8px; }
+.imp-cot { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--ink-2); }
+.imp-cot input { width:90px; padding:5px 8px; font-size:12px; margin:0; }
 .conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
@@ -1117,6 +1124,7 @@ tr:hover .row-del { opacity: 1; }
       <div class="imp-opts">
         <label><input type="checkbox" id="impSobrescrever"> Sobrescrever valores já preenchidos</label>
         <label id="impDiasWrap"><input type="checkbox" id="impDias" checked> Marcar os dias de postagem a partir das datas dos posts</label>
+        <span class="imp-cot" id="impCotWrap" style="display:none">GMV em US$ · cotação <input class="form-input" id="impCot" type="number" step="0.0001" min="0" placeholder="PTAX do dia" oninput="impRecotar()"> <span id="impCotInfo" style="color:var(--ink-4)"></span></span>
         <span style="margin-left:auto;color:var(--ink-4)" id="impArquivo"></span>
       </div>
       <div id="impPreview"></div>
@@ -1361,6 +1369,8 @@ var TAMANHOS = [
 function tamanhoInfo(id) { return TAMANHOS.find(function(t) { return t.id === id; }) || null; }
 // Catálogo de campanhas (vínculo entre meses): [{ id, nome, descricao }]
 let campanhasCatalogo = [];
+// Cauda longa de cupons: conversões em semanas sem negociação do influenciador. caudaLonga[mesId] = [{ influId, n, orders, redeems, vendas, vendasUsd, cotacao, codes }]
+let caudaLonga = {};
 let catCounter = 0;
 function normNome(s) { return String(s || '').trim().toLowerCase().replace(/\s+/g, ' '); }
 function catByNome(nome) { var n = normNome(nome); return campanhasCatalogo.find(function(c) { return normNome(c.nome) === n; }) || null; }
@@ -1603,6 +1613,7 @@ function buildMonthPageHTML(mesId, mesNum, ano, budget) {
   </div>
   <div class="section-hd"><div class="section-title">Campanhas</div><button class="btn btn-outline btn-sm" onclick="openCampanhaModal('${mesId}')">+ Campanha</button></div>
   <div id="${mesId}-campanhas"></div>
+  <div id="${mesId}-cauda"></div>
   <hr class="divider">
   <div class="section-hd"><div class="section-title">Editorias</div><button class="btn btn-ghost btn-sm" onclick="addInfoRow('${mesId}-editorias-tbody')">+ Linha</button></div>
   <div class="block" style="margin-bottom:16px"><table class="tbl"><thead><tr><th style="width:160px">Dia da Semana</th><th>Descrição</th><th style="width:40px"></th></tr></thead>
@@ -1856,6 +1867,43 @@ function sugerirTier() {
   if (t && !sel.value) sel.value = t;
   if (hint) hint.textContent = t ? 'sugerido pelos seguidores: ' + tamanhoInfo(t).label : '';
 }
+// ── CAUDA LONGA DE CUPONS ──
+function caudaDoMes(mesId) { return caudaLonga[mesId] || []; }
+function caudaTotais(mesId) { var t = { orders: 0, redeems: 0, vendas: 0, n: 0 }; caudaDoMes(mesId).forEach(function(c) { t.orders += c.orders || 0; t.redeems += c.redeems || 0; t.vendas += c.vendas || 0; t.n++; }); return t; }
+function renderCaudaLonga(mesId) {
+  var box = document.getElementById(mesId + '-cauda'); if (!box) return;
+  var lista = caudaDoMes(mesId).slice().sort(function(a, b) { return (a.n - b.n) || String(a.influId).localeCompare(String(b.influId)); });
+  if (!lista.length) { box.innerHTML = ''; return; }
+  var t = caudaTotais(mesId); var canEdit = currentUserRole === 'editor';
+  box.innerHTML = '<div class="section-hd" style="margin-top:20px"><div class="section-title">Cauda longa de cupons<span class="cauda-sub">conversões em semanas sem post negociado · acompanhadas à parte e somadas no fechamento do mês</span></div></div>' +
+    '<div class="block"><table class="tbl cauda-tbl"><thead><tr><th>Semana</th><th>Influenciador</th><th>Cupons</th><th class="num">Pedidos</th><th class="num">Resgates</th><th class="num">GMV (R$)</th><th style="width:30px"></th></tr></thead><tbody>' +
+    lista.map(function(c, i) { var inf = influs.find(function(x) { return x.id === c.influId; }); var w = getWeeks(mesId).find(function(w) { return w.n === c.n; });
+      return '<tr><td>S' + c.n + (w ? ' <small style="color:var(--ink-4)">' + fmtDM(w.ini) + '–' + fmtDM(w.fim) + '</small>' : '') + '</td><td><b>' + esc(inf ? inf.handle : '?') + '</b></td><td style="font-size:11px">' + esc((c.codes || []).join(', ')) + '</td><td class="num">' + fmtNum(c.orders || 0) + '</td><td class="num">' + fmtNum(c.redeems || 0) + '</td><td class="num">' + fmtMoney2(c.vendas || 0) + (c.vendasUsd ? '<br><small style="color:var(--ink-4)">US$ ' + fmtBR(c.vendasUsd, 2) + ' · ' + fmtBR(c.cotacao, 4) + '</small>' : '') + '</td><td>' + (canEdit ? '<button class="cauda-del" title="Remover" onclick="removerCauda(\'' + mesId + '\',' + i + ')">✕</button>' : '') + '</td></tr>'; }).join('') +
+    '<tr class="cauda-tot"><td colspan="3">Total da cauda longa no mês</td><td class="num">' + fmtNum(t.orders) + '</td><td class="num">' + fmtNum(t.redeems) + '</td><td class="num">' + fmtMoney2(t.vendas) + '</td><td></td></tr>' +
+    '</tbody></table></div>';
+}
+function removerCauda(mesId, idx) {
+  var lista = caudaDoMes(mesId).slice().sort(function(a, b) { return (a.n - b.n) || String(a.influId).localeCompare(String(b.influId)); });
+  var alvo = lista[idx]; if (!alvo) return;
+  caudaLonga[mesId] = caudaDoMes(mesId).filter(function(c) { return c !== alvo; });
+  renderCaudaLonga(mesId); scheduleSave();
+}
+// Cotação PTAX (venda) do Banco Central por dia; retorna { 'YYYY-MM-DD': taxa }
+function buscarPTAX(iniISO, fimISO) {
+  var f = function(iso) { return iso.slice(5, 7) + '-' + iso.slice(8, 10) + '-' + iso.slice(0, 4); };
+  var ini = new Date(iniISO + 'T12:00:00'); ini.setDate(ini.getDate() - 7); // margem para feriados/fins de semana
+  var url = "https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)?@dataInicial='" + f(toISO(ini)) + "'&@dataFinalCotacao='" + f(fimISO) + "'&$format=json&$select=cotacaoVenda,dataHoraCotacao";
+  return fetch(url).then(function(r) { return r.json(); }).then(function(j) {
+    var m = {}; (j.value || []).forEach(function(v) { m[String(v.dataHoraCotacao).slice(0, 10)] = v.cotacaoVenda; }); return m;
+  });
+}
+function cotacaoDoDia(mapa, iso) { // última cotação disponível até a data
+  if (mapa[iso]) return mapa[iso];
+  var d = new Date(iso + 'T12:00:00');
+  for (var i = 1; i <= 10; i++) { d.setDate(d.getDate() - 1); var k = toISO(d); if (mapa[k]) return mapa[k]; }
+  return null;
+}
+
 // ── IMPORTAÇÃO DE RESULTADOS (Sprout + cupons Rappi) ──
 var impState = { tipo: 'posts', itens: [], nome: '' };
 function openImpModal() { impState = { tipo: impState.tipo || 'posts', itens: [], nome: '' }; document.getElementById('impPreview').innerHTML = ''; document.getElementById('impArquivo').textContent = ''; document.getElementById('impAplicar').disabled = true; document.getElementById('impFile').value = ''; setImpTipo(impState.tipo); document.getElementById('imp-modal').classList.add('open'); }
@@ -1867,6 +1915,8 @@ function setImpTipo(t) {
     ? 'Export de publicações do Sprout (colunas Account Handle, Post Date, Post Content Type, View, Like, Comment…). Views e engajamento entram por influenciador e semana; stories e feed separados.'
     : 'Relatório de cupons da Rappi (colunas APPLIED_AT, CODE, USERS_REDEEM, ORDERS, GMV). Pedidos, resgates e GMV entram pela semana da data e pelo cupom cadastrado no influenciador.';
   document.getElementById('impDiasWrap').style.display = t === 'posts' ? '' : 'none';
+  document.getElementById('impCotWrap').style.display = t === 'cupons' ? '' : 'none';
+  document.getElementById('impCot').value = ''; document.getElementById('impCotInfo').textContent = '';
   document.getElementById('impPreview').innerHTML = ''; document.getElementById('impAplicar').disabled = true; document.getElementById('impArquivo').textContent = '';
 }
 (function() {
@@ -1942,6 +1992,26 @@ function semanaDaData(d) {
   var w = getWeeks(mesId).find(function(w) { return d >= w.ini && d <= new Date(w.fim.getFullYear(), w.fim.getMonth(), w.fim.getDate(), 23, 59, 59); });
   return { mesId: mesId, mes: im.mes, ano: im.ano, n: w ? w.n : null, w: w };
 }
+// Converte o GMV em US$ de cada item para R$ (cotação fixa digitada ou PTAX do dia)
+function impRecotar() {
+  if (impState.tipo !== 'cupons') return;
+  var fixa = parseFloat(String(document.getElementById('impCot').value).replace(',', '.')) || 0;
+  var info = document.getElementById('impCotInfo'); var semCot = 0;
+  impState.itens.forEach(function(it) {
+    it.gmv = 0; it.cotacoes = [];
+    Object.keys(it.usdPorDia || {}).forEach(function(d) {
+      var tx = fixa > 0 ? fixa : (impState.ptax ? cotacaoDoDia(impState.ptax, d) : null);
+      if (!tx) { semCot++; return; }
+      it.gmv += it.usdPorDia[d] * tx; if (it.cotacoes.indexOf(tx) < 0) it.cotacoes.push(tx);
+    });
+    it.cotacao = it.cotacoes.length ? it.cotacoes.reduce(function(a, b) { return a + b; }, 0) / it.cotacoes.length : null;
+    it.semCotacao = !fixa && (!impState.ptax || semCot > 0 && it.gmv === 0 && it.gmvUsd > 0);
+  });
+  if (fixa > 0) info.textContent = 'cotação fixa aplicada a todos os dias';
+  else if (impState.ptax) { var ks = Object.keys(impState.ptax).sort(); info.textContent = ks.length ? 'PTAX venda por dia (' + ks.length + ' cotações, ' + fmtBR(impState.ptax[ks[0]], 4) + ' a ' + fmtBR(impState.ptax[ks[ks.length - 1]], 4) + ')' : 'PTAX sem dados no período, informe a cotação'; }
+  else if (impState.cotErro) info.textContent = 'não consegui buscar a PTAX, informe a cotação';
+  renderImpPreview();
+}
 // Linhas (campanha + row) de um influenciador com negociação naquela semana
 function rowsNegociadas(mesId, influId, n) {
   var out = [];
@@ -1981,10 +2051,18 @@ function impProcessarTexto(text) {
       var sd = semanaDaData(d);
       var key = inf.id + '|' + (sd.mesId || sd.mes + '-' + sd.ano) + '|' + sd.n;
       if (!gc[key]) gc[key] = { key: key, inf: inf, handle: inf.handle, nome: inf.nome, kind: 'cupom', sd: sd, codes: {}, orders: 0, redeems: 0, gmv: 0, dias: 0, datas: [] };
-      var g = gc[key]; g.codes[code] = 1; g.orders += impNum(r['ORDERS']) || 0; g.redeems += impNum(r['USERS_REDEEM']) || 0; g.gmv += (gmvKey ? impNum(r[gmvKey]) : 0) || 0; g.dias++; if (g.datas.indexOf(toISO(d)) < 0) g.datas.push(toISO(d));
+      var g = gc[key]; g.codes[code] = 1; g.orders += impNum(r['ORDERS']) || 0; g.redeems += impNum(r['USERS_REDEEM']) || 0; g.dias++; if (g.datas.indexOf(toISO(d)) < 0) g.datas.push(toISO(d));
+      var usd = (gmvKey ? impNum(r[gmvKey]) : 0) || 0; g.usdPorDia = g.usdPorDia || {}; g.usdPorDia[toISO(d)] = (g.usdPorDia[toISO(d)] || 0) + usd; g.gmvUsd = (g.gmvUsd || 0) + usd; g.gmv = 0;
     }); });
     itens = Object.keys(gc).map(function(k) { return gc[k]; });
     impState.ignorados = ignorados;
+    // cotação: PTAX por dia (com margem) ou valor fixo digitado
+    var datas = []; itens.forEach(function(it) { it.datas.forEach(function(d) { if (datas.indexOf(d) < 0) datas.push(d); }); }); datas.sort();
+    impState.ptax = null; impState.cotErro = false;
+    if (datas.length) {
+      document.getElementById('impCotInfo').textContent = 'buscando PTAX…';
+      buscarPTAX(datas[0], datas[datas.length - 1]).then(function(m) { impState.ptax = m; impRecotar(); }).catch(function() { impState.cotErro = true; impRecotar(); });
+    }
   }
   // resolve destino e status
   itens.forEach(function(it) {
@@ -1993,7 +2071,10 @@ function impProcessarTexto(text) {
     if (!it.sd.mesId) { it.status = 'err'; it.msg = 'mês ' + MONTH_NAMES[it.sd.mes] + ' ' + it.sd.ano + ' não existe no sistema'; it.incluir = false; return; }
     if (!it.sd.n) { it.status = 'err'; it.msg = 'data fora das semanas do mês'; it.incluir = false; return; }
     it.opcoes = rowsNegociadas(it.sd.mesId, it.inf.id, it.sd.n);
-    if (!it.opcoes.length) { it.status = 'warn'; it.msg = 'sem negociação nessa semana'; it.incluir = false; return; }
+    if (!it.opcoes.length) {
+      if (it.kind === 'cupom') { it.cauda = true; it.destino = { cauda: true }; var ja = caudaDoMes(it.sd.mesId).find(function(c) { return c.influId === it.inf.id && c.n === it.sd.n; }); it.jaTem = !!ja; it.status = ja ? 'info' : 'ok'; it.msg = ja ? 'cauda longa já lançada (' + fmtNum(ja.orders) + ' ped.)' : 'cauda longa (sem post na semana)'; return; }
+      it.status = 'warn'; it.msg = 'sem negociação nessa semana'; it.incluir = false; return;
+    }
     it.destino = it.opcoes[0];
     impAvaliar(it);
   });
@@ -2022,7 +2103,7 @@ function impSetInflu(i, influId) {
 function impToggle(i, v) { impState.itens[i].incluir = v; renderImpPreview(true); }
 function renderImpPreview(soContagem) {
   var box = document.getElementById('impPreview'); var itens = impState.itens; var sob = document.getElementById('impSobrescrever').checked;
-  var aplicaveis = itens.filter(function(it) { return it.incluir && it.destino && (!it.jaTem || sob); });
+  var aplicaveis = itens.filter(function(it) { return it.incluir && it.destino && (!it.jaTem || sob) && !(it.kind === 'cupom' && it.gmvUsd > 0 && !(it.gmv > 0)); });
   document.getElementById('impAplicar').disabled = !aplicaveis.length;
   document.getElementById('impAplicar').textContent = 'Aplicar' + (aplicaveis.length ? ' (' + aplicaveis.length + ')' : '');
   if (soContagem && box.innerHTML) return;
@@ -2032,6 +2113,7 @@ function renderImpPreview(soContagem) {
   var sel = function(it, i) {
     if (!it.inf) return '<select onchange="impSetInflu(' + i + ', this.value)"><option value="">vincular a…</option>' + influs.slice().sort(function(a, b) { return a.handle.localeCompare(b.handle); }).map(function(x) { return '<option value="' + x.id + '">' + esc(x.handle) + '</option>'; }).join('') + '</select>';
     if (it.opcoes.length > 1) return '<select onchange="impSetDestino(' + i + ', this.value)">' + it.opcoes.map(function(o, k) { return '<option value="' + k + '"' + (it.destino === o ? ' selected' : '') + '>' + esc(o.camp.nome) + '</option>'; }).join('') + '</select>';
+    if (it.cauda) return '<span class="imp-st imp-info">cauda longa</span>';
     return it.destino ? esc(it.destino.camp.nome) : '<span class="vz">—</span>';
   };
   var isPosts = impState.tipo === 'posts';
@@ -2039,7 +2121,7 @@ function renderImpPreview(soContagem) {
     '<div class="imp-wrap"><table class="imp-tbl"><thead><tr><th></th><th>Semana</th><th>Influenciador</th><th>Campanha</th>' + (isPosts ? '<th>Tipo</th><th class="num">Posts</th><th class="num">Views</th><th class="num">Engaj.</th><th>Datas</th>' : '<th>Cupons</th><th class="num">Pedidos</th><th class="num">Resgates</th><th class="num">GMV</th><th class="num">Dias</th>') + '<th>Status</th></tr></thead><tbody>' +
     itens.map(function(it, i) {
       var sem = it.sd.mesId && it.sd.n ? 'S' + it.sd.n + ' ' + getMesLabel(it.sd.mesId).slice(0, 3) + (it.sd.w ? ' <small style="color:var(--ink-4)">' + fmtDM(it.sd.w.ini) + '–' + fmtDM(it.sd.w.fim) + '</small>' : '') : MONTH_NAMES[it.sd.mes] + ' ' + it.sd.ano;
-      var pode = it.destino && (!it.jaTem || sob);
+      var pode = it.destino && (!it.jaTem || sob) && !(it.kind === 'cupom' && it.gmvUsd > 0 && !(it.gmv > 0));
       return '<tr class="' + (it.incluir && pode ? '' : 'skip') + '">' +
         '<td><input type="checkbox"' + (it.incluir && pode ? ' checked' : '') + (pode ? '' : ' disabled') + ' onchange="impToggle(' + i + ', this.checked)"></td>' +
         '<td>' + sem + '</td>' +
@@ -2047,21 +2129,28 @@ function renderImpPreview(soContagem) {
         '<td>' + sel(it, i) + '</td>' +
         (isPosts
           ? '<td>' + (it.kind === 'stories' ? 'Stories' : 'Feed') + '</td><td class="num">' + it.posts + '</td><td class="num">' + fmtNum(it.views) + '</td><td class="num">' + fmtNum(it.eng) + '</td><td style="font-size:11px;color:var(--ink-3)">' + it.datas.map(function(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }).join(', ') + '</td>'
-          : '<td style="font-size:11px">' + Object.keys(it.codes).join(', ') + '</td><td class="num">' + fmtNum(it.orders) + '</td><td class="num">' + fmtNum(it.redeems) + '</td><td class="num">' + fmtMoney2(it.gmv) + '</td><td class="num">' + it.datas.length + '</td>') +
+          : '<td style="font-size:11px">' + Object.keys(it.codes).join(', ') + '</td><td class="num">' + fmtNum(it.orders) + '</td><td class="num">' + fmtNum(it.redeems) + '</td><td class="num">' + (it.gmvUsd > 0 ? (it.gmv > 0 ? fmtMoney2(it.gmv) + '<br><small style="color:var(--ink-4)">US$ ' + fmtBR(it.gmvUsd, 2) + (it.cotacao ? ' · ' + fmtBR(it.cotacao, 4) : '') + '</small>' : '<span class="imp-st imp-warn">US$ ' + fmtBR(it.gmvUsd, 2) + ' · sem cotação</span>') : fmtMoney2(0)) + '</td><td class="num">' + it.datas.length + '</td>') +
         '<td>' + st(it) + '</td></tr>';
     }).join('') + '</tbody></table></div>' +
     '<div class="imp-note">' + (isPosts
       ? 'Views = coluna <b>View</b> (ou Organic View). Engajamento = <b>Total Engagements</b>; quando vazio (stories), soma de curtidas, comentários, respostas, compartilhamentos, salvamentos, toques em sticker e cliques. Posts do mesmo influenciador na mesma semana são somados. Linhas "já preenchido" só entram com "Sobrescrever" marcado.'
-      : 'Só entram cupons cadastrados em algum influenciador' + (impState.ignorados ? ' (' + impState.ignorados + ' linhas de outros cupons ignoradas)' : '') + '. Pedidos, resgates e GMV são somados por semana. O GMV entra como está no relatório (confira a moeda com a Rappi).') + '</div>';
+      : 'Só entram cupons cadastrados em algum influenciador' + (impState.ignorados ? ' (' + impState.ignorados + ' linhas de outros cupons ignoradas)' : '') + '. Pedidos, resgates e GMV são somados por semana. O GMV vem em US$ e é convertido pela PTAX de venda de cada dia (Banco Central); digite uma cotação fixa para substituir. Semanas sem post negociado entram como <b>cauda longa</b>, acompanhadas à parte e somadas no fechamento do mês.') + '</div>';
 }
 function aplicarImportacao() {
   var sob = document.getElementById('impSobrescrever').checked, marcarDias = document.getElementById('impDias').checked;
   var meses = {}, n = 0;
   impState.itens.forEach(function(it) {
     if (!it.incluir || !it.destino || (it.jaTem && !sob)) return;
+    if (it.kind === 'cupom' && it.gmvUsd > 0 && !(it.gmv > 0)) return;
+    if (it.cauda) {
+      if (!caudaLonga[it.sd.mesId]) caudaLonga[it.sd.mesId] = [];
+      caudaLonga[it.sd.mesId] = caudaLonga[it.sd.mesId].filter(function(c) { return !(c.influId === it.inf.id && c.n === it.sd.n); });
+      caudaLonga[it.sd.mesId].push({ influId: it.inf.id, n: it.sd.n, orders: Math.round(it.orders), redeems: Math.round(it.redeems), vendas: Math.round(it.gmv * 100) / 100, vendasUsd: Math.round(it.gmvUsd * 100) / 100, cotacao: it.cotacao || null, codes: Object.keys(it.codes), em: toISO(new Date()) });
+      meses[it.sd.mesId] = 1; n++; return;
+    }
     var s = it.destino.row.semanas[it.sd.n]; if (!s.resultado) s.resultado = {};
     var r = s.resultado;
-    if (it.kind === 'cupom') { r.orders = Math.round(it.orders); r.redeems = Math.round(it.redeems); if (it.gmv > 0 || num(r.vendas) === null) r.vendas = it.gmv > 0 ? Math.round(it.gmv * 100) / 100 : r.vendas; }
+    if (it.kind === 'cupom') { r.orders = Math.round(it.orders); r.redeems = Math.round(it.redeems); r.vendas = Math.round(it.gmv * 100) / 100; if (it.gmvUsd) { r.vendasUsd = Math.round(it.gmvUsd * 100) / 100; r.cotacao = it.cotacao || null; } }
     else if (it.kind === 'stories') { r.stViews = Math.round(it.views); r.stEng = Math.round(it.eng); }
     else { r.fdViews = Math.round(it.views); r.fdEng = Math.round(it.eng); }
     if (it.kind !== 'cupom' && marcarDias) {
@@ -2072,7 +2161,7 @@ function aplicarImportacao() {
     if (!r.em) r.em = toISO(new Date());
     meses[it.sd.mesId] = 1; n++;
   });
-  Object.keys(meses).forEach(function(m) { renderCampanhasBlock(m); });
+  Object.keys(meses).forEach(function(m) { renderCampanhasBlock(m); renderCaudaLonga(m); });
   renderInfluGrid();
   scheduleSave();
   closeImpModal();
@@ -2436,6 +2525,7 @@ function ensureGestaoSortSelect(mesId, container) {
   hd.insertBefore(wrap, hd.lastElementChild);
 }
 function renderCampanhasBlock(mesId) {
+  renderCaudaLonga(mesId);
   const container = document.getElementById(mesId + '-campanhas');
   if (!container) return;
   ensureGestaoSortSelect(mesId, container);
@@ -2833,7 +2923,9 @@ function perfSeries() {
     return meses.map(function(m) {
       var acc = Object.assign(accNovo(), { stories:0, feed:0, din:0, rcs:0, ok:0 });
       m.weeks.forEach(function(w) { Object.keys(acc).forEach(function(k) { acc[k] += w[k] || 0; }); });
-      var x = perfMetricsReal(acc); x.label = m.label.split(' ')[0]; x.tip = m.label + ' · ' + m.weeks.length + ' semanas' + (acc.ok ? '' : ' · sem resultados'); return x;
+      var ct = caudaTotais(m.id); // fechamento do mês inclui a cauda longa dos cupons
+      if (ct.n && acc.ok) { acc.orders += ct.orders; acc.redeems += ct.redeems; acc.vendas += ct.vendas; if (ct.vendas > 0 && !acc.nGMV) { acc.nGMV = 1; acc.invGMV = acc.invRes; } if (ct.orders > 0 && !acc.nOrd) { acc.nOrd = 1; acc.invOrd = acc.invRes; } }
+      var x = perfMetricsReal(acc); x.label = m.label.split(' ')[0]; x.tip = m.label + ' · ' + m.weeks.length + ' semanas' + (acc.ok ? '' : ' · sem resultados') + (ct.n ? ' · inclui cauda longa (' + fmtNum(ct.orders) + ' pedidos, ' + fmt(ct.vendas) + ')' : ''); return x;
     });
   }
   var out = [];
@@ -2949,7 +3041,7 @@ function openBackupModal() {
 }
 function closeBackupModal() { document.getElementById('backup-modal').classList.remove('open'); }
 function snapshotDados() {
-  return { versao: 'v11', geradoEm: new Date().toISOString(), influs: influs, meses: mesesParaSalvar(), campanhas: campanhas, infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, campanhasCatalogo: campanhasCatalogo, scoreConfig: scoreConfig };
+  return { versao: 'v11', geradoEm: new Date().toISOString(), influs: influs, meses: mesesParaSalvar(), campanhas: campanhas, infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, campanhasCatalogo: campanhasCatalogo, scoreConfig: scoreConfig, caudaLonga: caudaLonga };
 }
 function exportarBackup() {
   var blob = new Blob([JSON.stringify(snapshotDados(), null, 1)], { type: 'application/json' });
@@ -2979,7 +3071,7 @@ function importarBackup() {
     if (!confirm('Isso vai SUBSTITUIR todos os dados atuais pelos do backup. Continuar?')) return;
     influs = d.influs; influIdCounter = influs.reduce(function(m, i) { return Math.max(m, i.id); }, 0) + 1;
     campanhas = d.campanhas || {}; infoBlocks = d.infoBlocks || {}; pagamentos = d.pagamentos || {};
-    campanhasCatalogo = d.campanhasCatalogo || []; if (d.scoreConfig) scoreConfig = d.scoreConfig;
+    campanhasCatalogo = d.campanhasCatalogo || []; if (d.scoreConfig) scoreConfig = d.scoreConfig; caudaLonga = d.caudaLonga || {};
     document.querySelectorAll('.mes-content').forEach(function(e) { e.remove(); });
     activeMeses = []; monthCounter = 0; mesLabels = {}; semanalMeses = d.semanalMeses || {};
     restaurarMeses(d.meses || []);
@@ -4911,7 +5003,7 @@ function snapshotParaSalvar() {
   collectInfoBlocks();
   return {
     influs: influs, campanhas: campanhas,
-    infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, scoreConfig: scoreConfig, campanhasCatalogo: campanhasCatalogo, meses: mesesParaSalvar(),
+    infoBlocks: infoBlocks, pagamentos: pagamentos, semanalMeses: semanalMeses, scoreConfig: scoreConfig, campanhasCatalogo: campanhasCatalogo, meses: mesesParaSalvar(), caudaLonga: caudaLonga,
     updatedBy: currentUser ? currentUser.email : '',
     updatedAt: firebase.firestore.FieldValue.serverTimestamp()
   };
@@ -4971,6 +5063,7 @@ function loadFromFirestore() {
       activeMeses.forEach(function(m) { if (semanalMeses[m] === undefined) semanalMeses[m] = true; });
       if (d.meses) restaurarMeses(d.meses);
       if (d.campanhasCatalogo) campanhasCatalogo = d.campanhasCatalogo;
+      caudaLonga = d.caudaLonga || {};
       sanitizeIds();
       migrarCatalogo();
       migrarCupons();
