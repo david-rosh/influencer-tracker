@@ -606,6 +606,28 @@ tr:hover .row-del { opacity: 1; }
 .modal-sec { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-4); margin:18px 0 10px; display:flex; align-items:center; gap:8px; }
 .modal-sec:after { content:''; flex:1; height:1px; background:var(--border); }
 .influ-status-seg { margin-right:8px; }
+/* Importador */
+.imp-drop { border:2px dashed var(--border-2); border-radius:12px; padding:22px; text-align:center; color:var(--ink-3); font-size:13px; cursor:pointer; background:var(--bg); }
+.imp-drop:hover, .imp-drop.over { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
+.imp-drop b { display:block; color:var(--ink); font-size:14px; margin-bottom:4px; }
+.imp-tabs { display:flex; gap:6px; margin-bottom:14px; }
+.imp-opts { display:flex; gap:16px; align-items:center; font-size:12px; color:var(--ink-2); margin:12px 0; flex-wrap:wrap; }
+.imp-opts label { display:flex; align-items:center; gap:6px; cursor:pointer; }
+.imp-sum { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:12px 0; }
+.imp-sum div { background:var(--bg); border-radius:8px; padding:8px 10px; }
+.imp-sum span { display:block; font-size:9px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-4); }
+.imp-sum b { font-size:16px; font-weight:800; }
+.imp-tbl { width:100%; border-collapse:collapse; font-size:12px; }
+.imp-tbl th { text-align:left; font-size:10px; font-weight:800; letter-spacing:.05em; text-transform:uppercase; color:var(--ink-4); padding:8px; border-bottom:1px solid var(--border); background:var(--bg); position:sticky; top:0; white-space:nowrap; }
+.imp-tbl td { padding:7px 8px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.imp-tbl td.num, .imp-tbl th.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.imp-tbl tr.skip td { opacity:.5; }
+.imp-tbl select { font-family:inherit; font-size:11px; padding:3px 6px; border:1px solid var(--border); border-radius:6px; max-width:200px; }
+.imp-st { display:inline-block; font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; white-space:nowrap; }
+.imp-ok { background:#DCFCE7; color:#166534; } .imp-warn { background:#FEF3C7; color:#92400E; } .imp-err { background:#FEE2E2; color:#991B1B; } .imp-info { background:#EFF6FF; color:#1E40AF; }
+.imp-wrap { max-height:46vh; overflow:auto; border:1px solid var(--border); border-radius:10px; }
+.imp-note { font-size:11px; color:var(--ink-3); margin-top:8px; line-height:1.5; }
+.mes-tab-imp { margin-left:auto; }
 .conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
@@ -1081,6 +1103,27 @@ tr:hover .row-del { opacity: 1; }
   <div class="cal-grid" id="calGrid"></div>
   <div class="cal-list-wrap" id="calListWrap" style="display:none"></div>
 </div>
+<!-- IMPORTAR RESULTADOS -->
+<div class="modal-overlay" id="imp-modal">
+  <div class="modal" style="max-width:1040px">
+    <div class="modal-hd"><div class="modal-title">Importar resultados</div><button class="modal-close" onclick="closeImpModal()">✕</button></div>
+    <div class="modal-body">
+      <div class="imp-tabs"><div class="seg seg-sm"><button class="seg-btn active" data-impt="posts" onclick="setImpTipo('posts')">Posts (export do Sprout)</button><button class="seg-btn" data-impt="cupons" onclick="setImpTipo('cupons')">Cupons (relatório da Rappi)</button></div></div>
+      <div class="imp-drop" id="impDrop" onclick="document.getElementById('impFile').click()">
+        <b id="impDropTitle">Solte aqui o CSV exportado ou clique para escolher</b>
+        <span id="impDropSub"></span>
+        <input type="file" id="impFile" accept=".csv,.txt,.tsv" style="display:none" onchange="impFileChosen(this.files[0])">
+      </div>
+      <div class="imp-opts">
+        <label><input type="checkbox" id="impSobrescrever"> Sobrescrever valores já preenchidos</label>
+        <label id="impDiasWrap"><input type="checkbox" id="impDias" checked> Marcar os dias de postagem a partir das datas dos posts</label>
+        <span style="margin-left:auto;color:var(--ink-4)" id="impArquivo"></span>
+      </div>
+      <div id="impPreview"></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-ghost" onclick="closeImpModal()">Cancelar</button><button class="btn btn-primary" id="impAplicar" onclick="aplicarImportacao()" disabled>Aplicar</button></div>
+  </div>
+</div>
 <!-- CARTÃO DE DETALHE DO POST -->
 <div class="modal-overlay ev-card" id="ev-modal">
   <div class="modal" style="max-width:520px">
@@ -1460,6 +1503,14 @@ function buildMesTabSelector() {
   newBtn.textContent = '+ Novo mês';
   newBtn.onclick = function() { openMonthModal(); };
   wrap.appendChild(newBtn);
+  if (currentUserRole === 'editor') {
+    var impBtn = document.createElement('button');
+    impBtn.className = 'mes-tab-btn mes-tab-imp';
+    impBtn.textContent = '⬆ Importar resultados';
+    impBtn.title = 'Importa views e engajamento do export do Sprout e pedidos, resgates e GMV do relatório de cupons da Rappi';
+    impBtn.onclick = function() { openImpModal(); };
+    wrap.appendChild(impBtn);
+  }
 }
 
 function updateTabLabel(mesId) {
@@ -1805,6 +1856,229 @@ function sugerirTier() {
   if (t && !sel.value) sel.value = t;
   if (hint) hint.textContent = t ? 'sugerido pelos seguidores: ' + tamanhoInfo(t).label : '';
 }
+// ── IMPORTAÇÃO DE RESULTADOS (Sprout + cupons Rappi) ──
+var impState = { tipo: 'posts', itens: [], nome: '' };
+function openImpModal() { impState = { tipo: impState.tipo || 'posts', itens: [], nome: '' }; document.getElementById('impPreview').innerHTML = ''; document.getElementById('impArquivo').textContent = ''; document.getElementById('impAplicar').disabled = true; document.getElementById('impFile').value = ''; setImpTipo(impState.tipo); document.getElementById('imp-modal').classList.add('open'); }
+function closeImpModal() { document.getElementById('imp-modal').classList.remove('open'); }
+function setImpTipo(t) {
+  impState.tipo = t; impState.itens = [];
+  document.querySelectorAll('#imp-modal [data-impt]').forEach(function(b) { b.classList.toggle('active', b.dataset.impt === t); });
+  document.getElementById('impDropSub').textContent = t === 'posts'
+    ? 'Export de publicações do Sprout (colunas Account Handle, Post Date, Post Content Type, View, Like, Comment…). Views e engajamento entram por influenciador e semana; stories e feed separados.'
+    : 'Relatório de cupons da Rappi (colunas APPLIED_AT, CODE, USERS_REDEEM, ORDERS, GMV). Pedidos, resgates e GMV entram pela semana da data e pelo cupom cadastrado no influenciador.';
+  document.getElementById('impDiasWrap').style.display = t === 'posts' ? '' : 'none';
+  document.getElementById('impPreview').innerHTML = ''; document.getElementById('impAplicar').disabled = true; document.getElementById('impArquivo').textContent = '';
+}
+(function() {
+  var setup = function() {
+    var d = document.getElementById('impDrop'); if (!d) return;
+    ['dragenter','dragover'].forEach(function(ev) { d.addEventListener(ev, function(e) { e.preventDefault(); d.classList.add('over'); }); });
+    ['dragleave','drop'].forEach(function(ev) { d.addEventListener(ev, function(e) { e.preventDefault(); d.classList.remove('over'); }); });
+    d.addEventListener('drop', function(e) { var f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) impFileChosen(f); });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
+})();
+function impFileChosen(file) {
+  if (!file) return;
+  var rd = new FileReader();
+  rd.onload = function() { impState.nome = file.name; document.getElementById('impArquivo').textContent = file.name; impProcessarTexto(String(rd.result || '')); };
+  rd.readAsText(file, 'utf-8');
+}
+// CSV robusto: aspas, quebras de linha dentro de células, separador , ; ou tab
+function parseCSV(text) {
+  var sep = ','; var first = text.split('\n')[0] || '';
+  if ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length) sep = ';';
+  if ((first.match(/\t/g) || []).length > (first.match(new RegExp(sep === ';' ? ';' : ',', 'g')) || []).length) sep = '\t';
+  var rows = [], row = [], cell = '', q = false;
+  for (var i = 0; i < text.length; i++) {
+    var ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(cell); cell = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += ch;
+  }
+  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(function(r) { return r.some(function(c) { return String(c).trim() !== ''; }); });
+}
+// Export com várias abas ("## Sheet name: …"): escolhe a(s) aba(s) com o cabeçalho esperado
+function impBlocos(text, precisa) {
+  var partes = text.indexOf('## Sheet name:') >= 0 ? text.split(/^## Sheet name:[^\n]*\n/m).filter(function(p) { return p.trim(); }) : [text];
+  var out = [];
+  partes.forEach(function(p) {
+    var rows = parseCSV(p.replace(/^\ufeff/, '')); if (rows.length < 2) return;
+    // acha a linha de cabeçalho (até 5 primeiras linhas)
+    for (var h = 0; h < Math.min(5, rows.length); h++) {
+      var hdr = rows[h].map(function(c) { return String(c).trim(); });
+      if (precisa.every(function(k) { return hdr.indexOf(k) >= 0; })) {
+        var objs = rows.slice(h + 1).map(function(r) { var o = {}; hdr.forEach(function(k, i) { o[k] = r[i] === undefined ? '' : String(r[i]).trim(); }); return o; });
+        out.push(objs); break;
+      }
+    }
+  });
+  return out;
+}
+function impNum(v) { // "1.300,00" / "R$ 1.300,00" / "$26,79" / "15610" / "2,459" → número
+  if (v === undefined || v === null) return null; var s = String(v).trim(); if (!s) return null;
+  s = s.replace(/[^0-9,.\-]/g, '');
+  if (s.indexOf(',') >= 0 && s.indexOf('.') >= 0) s = s.replace(/\./g, '').replace(',', '.');
+  else if (s.indexOf(',') >= 0) s = s.replace(',', '.');
+  else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
+  var n = parseFloat(s); return isNaN(n) ? null : n;
+}
+function impData(v) { // 2026-10-25 | 25/10/2026 | 2026-10-25T13:00
+  var s = String(v || '').trim(); var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return new Date(+m[1], +m[2] - 1, +m[3], 12);
+  m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1], 12);
+  return null;
+}
+function normHandle(h) { return String(h || '').trim().toLowerCase().replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//, '').replace(/[\/?#].*$/, '').replace(/\s+/g, ''); }
+function influPorHandle(h) { var n = normHandle(h); if (!n) return null; return influs.find(function(i) { return normHandle(i.handle) === n; }) || influs.find(function(i) { return i.link && normHandle(i.link) === n; }) || null; }
+function influPorCupom(code) { var c = String(code || '').trim().toUpperCase(); if (!c) return null; return influs.find(function(i) { return cuponsDe(i).some(function(x) { return String(x.codigo).toUpperCase() === c; }); }) || null; }
+// Semana (mesId + n) a que uma data pertence, pelo padrão ISO do sistema
+function semanaDaData(d) {
+  var im = isoMesDaData(d);
+  var mesId = activeMeses.find(function(m) { return getMesNum(m) === im.mes && getMesAno(m) === im.ano; });
+  if (!mesId) return { mesId: null, mes: im.mes, ano: im.ano, n: null };
+  var w = getWeeks(mesId).find(function(w) { return d >= w.ini && d <= new Date(w.fim.getFullYear(), w.fim.getMonth(), w.fim.getDate(), 23, 59, 59); });
+  return { mesId: mesId, mes: im.mes, ano: im.ano, n: w ? w.n : null, w: w };
+}
+// Linhas (campanha + row) de um influenciador com negociação naquela semana
+function rowsNegociadas(mesId, influId, n) {
+  var out = [];
+  (campanhas[mesId] || []).forEach(function(c) { c.rows.forEach(function(r) { if (r.influId === influId && r.semanas && semanaNegociada(r.semanas[n])) out.push({ camp: c, row: r }); }); });
+  return out;
+}
+function impProcessarTexto(text) {
+  var itens = [];
+  if (impState.tipo === 'posts') {
+    var blocos = impBlocos(text, ['Post Date', 'Post Content Type', 'View']);
+    if (!blocos.length) { document.getElementById('impPreview').innerHTML = '<div class="empty-info">Não encontrei as colunas do export do Sprout (Post Date, Post Content Type, View, Account Handle). Confira se exportou a aba de publicações.</div>'; return; }
+    var grupos = {};
+    blocos.forEach(function(rows) { rows.forEach(function(r) {
+      var d = impData(r['Post Date']); if (!d) return;
+      var handle = r['Account Handle'] || r['Account URL'] || r['Profile URL'] || '';
+      var tipoRaw = String(r['Post Content Type'] || '').toLowerCase();
+      var kind = /story|stories/.test(tipoRaw) ? 'stories' : 'feed';
+      var views = impNum(r['View']); if (views === null) views = impNum(r['Organic View']);
+      var eng = impNum(r['Total Engagements']);
+      if (eng === null) { eng = 0; ['Like','Comment','Replies','Shares','Saves','Instagram Story Sticker Taps','Link Clicks','Clicks'].forEach(function(k) { eng += impNum(r[k]) || 0; }); }
+      var inf = influPorHandle(handle);
+      var sd = semanaDaData(d);
+      var key = normHandle(handle) + '|' + (sd.mesId || sd.mes + '-' + sd.ano) + '|' + sd.n + '|' + kind;
+      if (!grupos[key]) grupos[key] = { key: key, handle: handle, nome: r['Profile Name'] || '', inf: inf, kind: kind, sd: sd, posts: 0, views: 0, eng: 0, datas: [], urls: [] };
+      var g = grupos[key]; g.posts++; g.views += views || 0; g.eng += eng || 0; if (g.datas.indexOf(toISO(d)) < 0) g.datas.push(toISO(d)); if (r['Post URL']) g.urls.push(r['Post URL']);
+    }); });
+    itens = Object.keys(grupos).map(function(k) { return grupos[k]; });
+  } else {
+    var blocos2 = impBlocos(text, ['APPLIED_AT', 'CODE', 'ORDERS']);
+    if (!blocos2.length) { document.getElementById('impPreview').innerHTML = '<div class="empty-info">Não encontrei as colunas do relatório de cupons (APPLIED_AT, CODE, USERS_REDEEM, ORDERS, GMV). Confira se exportou a aba certa.</div>'; return; }
+    var gc = {}, ignorados = 0;
+    blocos2.forEach(function(rows) { rows.forEach(function(r) {
+      var d = impData(r['APPLIED_AT']); if (!d) return;
+      var code = String(r['CODE'] || '').trim().toUpperCase(); if (!code) return;
+      var inf = influPorCupom(code); if (!inf) { ignorados++; return; } // cupons de lojas/outros: fora
+      var gmvKey = Object.keys(r).find(function(k) { return /^GMV/i.test(k); });
+      var sd = semanaDaData(d);
+      var key = inf.id + '|' + (sd.mesId || sd.mes + '-' + sd.ano) + '|' + sd.n;
+      if (!gc[key]) gc[key] = { key: key, inf: inf, handle: inf.handle, nome: inf.nome, kind: 'cupom', sd: sd, codes: {}, orders: 0, redeems: 0, gmv: 0, dias: 0, datas: [] };
+      var g = gc[key]; g.codes[code] = 1; g.orders += impNum(r['ORDERS']) || 0; g.redeems += impNum(r['USERS_REDEEM']) || 0; g.gmv += (gmvKey ? impNum(r[gmvKey]) : 0) || 0; g.dias++; if (g.datas.indexOf(toISO(d)) < 0) g.datas.push(toISO(d));
+    }); });
+    itens = Object.keys(gc).map(function(k) { return gc[k]; });
+    impState.ignorados = ignorados;
+  }
+  // resolve destino e status
+  itens.forEach(function(it) {
+    it.incluir = true; it.destino = null; it.opcoes = [];
+    if (!it.inf) { it.status = 'err'; it.msg = 'handle não cadastrado'; it.incluir = false; return; }
+    if (!it.sd.mesId) { it.status = 'err'; it.msg = 'mês ' + MONTH_NAMES[it.sd.mes] + ' ' + it.sd.ano + ' não existe no sistema'; it.incluir = false; return; }
+    if (!it.sd.n) { it.status = 'err'; it.msg = 'data fora das semanas do mês'; it.incluir = false; return; }
+    it.opcoes = rowsNegociadas(it.sd.mesId, it.inf.id, it.sd.n);
+    if (!it.opcoes.length) { it.status = 'warn'; it.msg = 'sem negociação nessa semana'; it.incluir = false; return; }
+    it.destino = it.opcoes[0];
+    impAvaliar(it);
+  });
+  itens.sort(function(a, b) { return (a.sd.ano - b.sd.ano) || (a.sd.mes - b.sd.mes) || ((a.sd.n || 0) - (b.sd.n || 0)) || String(a.handle).localeCompare(String(b.handle)); });
+  impState.itens = itens;
+  renderImpPreview();
+}
+function impAvaliar(it) {
+  var s = it.destino.row.semanas[it.sd.n]; var r = s.resultado || {};
+  if (it.kind === 'cupom') { var tem = num(r.orders) !== null || num(r.vendas) !== null; it.status = tem ? 'info' : 'ok'; it.msg = tem ? 'já tem conversão (' + (num(r.orders) !== null ? r.orders + ' ped.' : '') + (num(r.vendas) !== null ? ' ' + fmt(r.vendas) : '') + ')' : 'pronto'; it.jaTem = tem; return; }
+  var neg = parseInt(s[it.kind]) || 0;
+  var temV = it.kind === 'stories' ? num(r.stViews) !== null : num(r.fdViews) !== null;
+  it.jaTem = temV;
+  if (!neg) { it.status = 'warn'; it.msg = 'semana sem ' + (it.kind === 'stories' ? 'stories' : 'feed') + ' negociado'; return; }
+  if (temV) { it.status = 'info'; it.msg = 'já preenchido (' + fmtNum(it.kind === 'stories' ? r.stViews : r.fdViews) + ' views)'; return; }
+  it.status = 'ok'; it.msg = it.posts !== neg ? it.posts + ' post' + (it.posts > 1 ? 's' : '') + ' no export, ' + neg + ' negociado' + (neg > 1 ? 's' : '') : 'pronto';
+}
+function impSetDestino(i, idx) { var it = impState.itens[i]; it.destino = it.opcoes[idx]; impAvaliar(it); renderImpPreview(); }
+function impSetInflu(i, influId) {
+  var it = impState.itens[i]; var inf = influs.find(function(x) { return x.id === parseInt(influId); }); if (!inf) return;
+  it.inf = inf; it.opcoes = it.sd.mesId && it.sd.n ? rowsNegociadas(it.sd.mesId, inf.id, it.sd.n) : [];
+  if (!it.opcoes.length) { it.status = 'warn'; it.msg = 'sem negociação nessa semana'; it.incluir = false; it.destino = null; }
+  else { it.destino = it.opcoes[0]; impAvaliar(it); it.incluir = true; }
+  renderImpPreview();
+}
+function impToggle(i, v) { impState.itens[i].incluir = v; renderImpPreview(true); }
+function renderImpPreview(soContagem) {
+  var box = document.getElementById('impPreview'); var itens = impState.itens; var sob = document.getElementById('impSobrescrever').checked;
+  var aplicaveis = itens.filter(function(it) { return it.incluir && it.destino && (!it.jaTem || sob); });
+  document.getElementById('impAplicar').disabled = !aplicaveis.length;
+  document.getElementById('impAplicar').textContent = 'Aplicar' + (aplicaveis.length ? ' (' + aplicaveis.length + ')' : '');
+  if (soContagem && box.innerHTML) return;
+  if (!itens.length) { box.innerHTML = '<div class="empty-info">Nenhuma linha reconhecida no arquivo.' + (impState.tipo === 'cupons' && impState.ignorados ? ' ' + impState.ignorados + ' linhas de cupons não cadastrados foram ignoradas.' : '') + '</div>'; return; }
+  var n = { ok: 0, info: 0, warn: 0, err: 0 }; itens.forEach(function(it) { n[it.status]++; });
+  var st = function(it) { return '<span class="imp-st imp-' + it.status + '">' + it.msg + '</span>'; };
+  var sel = function(it, i) {
+    if (!it.inf) return '<select onchange="impSetInflu(' + i + ', this.value)"><option value="">vincular a…</option>' + influs.slice().sort(function(a, b) { return a.handle.localeCompare(b.handle); }).map(function(x) { return '<option value="' + x.id + '">' + esc(x.handle) + '</option>'; }).join('') + '</select>';
+    if (it.opcoes.length > 1) return '<select onchange="impSetDestino(' + i + ', this.value)">' + it.opcoes.map(function(o, k) { return '<option value="' + k + '"' + (it.destino === o ? ' selected' : '') + '>' + esc(o.camp.nome) + '</option>'; }).join('') + '</select>';
+    return it.destino ? esc(it.destino.camp.nome) : '<span class="vz">—</span>';
+  };
+  var isPosts = impState.tipo === 'posts';
+  box.innerHTML = '<div class="imp-sum"><div><span>Prontos</span><b style="color:#166534">' + n.ok + '</b></div><div><span>Já preenchidos</span><b style="color:#1E40AF">' + n.info + '</b></div><div><span>Sem negociação</span><b style="color:#92400E">' + n.warn + '</b></div><div><span>Não reconhecidos</span><b style="color:#991B1B">' + n.err + '</b></div></div>' +
+    '<div class="imp-wrap"><table class="imp-tbl"><thead><tr><th></th><th>Semana</th><th>Influenciador</th><th>Campanha</th>' + (isPosts ? '<th>Tipo</th><th class="num">Posts</th><th class="num">Views</th><th class="num">Engaj.</th><th>Datas</th>' : '<th>Cupons</th><th class="num">Pedidos</th><th class="num">Resgates</th><th class="num">GMV</th><th class="num">Dias</th>') + '<th>Status</th></tr></thead><tbody>' +
+    itens.map(function(it, i) {
+      var sem = it.sd.mesId && it.sd.n ? 'S' + it.sd.n + ' ' + getMesLabel(it.sd.mesId).slice(0, 3) + (it.sd.w ? ' <small style="color:var(--ink-4)">' + fmtDM(it.sd.w.ini) + '–' + fmtDM(it.sd.w.fim) + '</small>' : '') : MONTH_NAMES[it.sd.mes] + ' ' + it.sd.ano;
+      var pode = it.destino && (!it.jaTem || sob);
+      return '<tr class="' + (it.incluir && pode ? '' : 'skip') + '">' +
+        '<td><input type="checkbox"' + (it.incluir && pode ? ' checked' : '') + (pode ? '' : ' disabled') + ' onchange="impToggle(' + i + ', this.checked)"></td>' +
+        '<td>' + sem + '</td>' +
+        '<td><b>' + esc(it.inf ? it.inf.handle : '@' + normHandle(it.handle)) + '</b>' + (it.nome && !it.inf ? '<br><small style="color:var(--ink-3)">' + esc(it.nome) + '</small>' : '') + '</td>' +
+        '<td>' + sel(it, i) + '</td>' +
+        (isPosts
+          ? '<td>' + (it.kind === 'stories' ? 'Stories' : 'Feed') + '</td><td class="num">' + it.posts + '</td><td class="num">' + fmtNum(it.views) + '</td><td class="num">' + fmtNum(it.eng) + '</td><td style="font-size:11px;color:var(--ink-3)">' + it.datas.map(function(d) { return d.slice(8, 10) + '/' + d.slice(5, 7); }).join(', ') + '</td>'
+          : '<td style="font-size:11px">' + Object.keys(it.codes).join(', ') + '</td><td class="num">' + fmtNum(it.orders) + '</td><td class="num">' + fmtNum(it.redeems) + '</td><td class="num">' + fmtMoney2(it.gmv) + '</td><td class="num">' + it.datas.length + '</td>') +
+        '<td>' + st(it) + '</td></tr>';
+    }).join('') + '</tbody></table></div>' +
+    '<div class="imp-note">' + (isPosts
+      ? 'Views = coluna <b>View</b> (ou Organic View). Engajamento = <b>Total Engagements</b>; quando vazio (stories), soma de curtidas, comentários, respostas, compartilhamentos, salvamentos, toques em sticker e cliques. Posts do mesmo influenciador na mesma semana são somados. Linhas "já preenchido" só entram com "Sobrescrever" marcado.'
+      : 'Só entram cupons cadastrados em algum influenciador' + (impState.ignorados ? ' (' + impState.ignorados + ' linhas de outros cupons ignoradas)' : '') + '. Pedidos, resgates e GMV são somados por semana. O GMV entra como está no relatório (confira a moeda com a Rappi).') + '</div>';
+}
+function aplicarImportacao() {
+  var sob = document.getElementById('impSobrescrever').checked, marcarDias = document.getElementById('impDias').checked;
+  var meses = {}, n = 0;
+  impState.itens.forEach(function(it) {
+    if (!it.incluir || !it.destino || (it.jaTem && !sob)) return;
+    var s = it.destino.row.semanas[it.sd.n]; if (!s.resultado) s.resultado = {};
+    var r = s.resultado;
+    if (it.kind === 'cupom') { r.orders = Math.round(it.orders); r.redeems = Math.round(it.redeems); if (it.gmv > 0 || num(r.vendas) === null) r.vendas = it.gmv > 0 ? Math.round(it.gmv * 100) / 100 : r.vendas; }
+    else if (it.kind === 'stories') { r.stViews = Math.round(it.views); r.stEng = Math.round(it.eng); }
+    else { r.fdViews = Math.round(it.views); r.fdEng = Math.round(it.eng); }
+    if (it.kind !== 'cupom' && marcarDias) {
+      var neg = parseInt(s[it.kind]) || 0; var dias = (s[it.kind + 'Dias'] || []).slice();
+      it.datas.forEach(function(d) { if (dias.indexOf(d) < 0 && dias.length < Math.max(neg, it.datas.length)) dias.push(d); });
+      s[it.kind + 'Dias'] = dias.sort();
+    }
+    if (!r.em) r.em = toISO(new Date());
+    meses[it.sd.mesId] = 1; n++;
+  });
+  Object.keys(meses).forEach(function(m) { renderCampanhasBlock(m); });
+  renderInfluGrid();
+  scheduleSave();
+  closeImpModal();
+  showToast(n + ' resultado' + (n !== 1 ? 's' : '') + ' importado' + (n !== 1 ? 's' : '') + ' de ' + impState.nome, '✅', true);
+}
+
 // ── CURADORIA / SCORE FIT ──
 var STATUS_INFLU = [ { id:'analise', label:'Em análise' }, { id:'aprovado', label:'Aprovado' }, { id:'contratado', label:'Contratado' }, { id:'descartado', label:'Descartado' } ];
 function statusInfo(id) { return STATUS_INFLU.find(function(s) { return s.id === id; }) || STATUS_INFLU[2]; }
