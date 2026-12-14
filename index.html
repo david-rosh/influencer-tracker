@@ -360,6 +360,12 @@ tr:hover .row-del { opacity: 1; }
 .dia-chip-n { font-size:12px; font-weight:800; }
 .dia-chip-d { font-size:11px; opacity:.8; }
 .dia-chip.disabled { opacity:.3; cursor:not-allowed; pointer-events:none; }
+.dia-chip { position:relative; }
+.dia-chip .dia-qtd { position:absolute; top:-7px; right:-7px; min-width:20px; height:20px; border-radius:10px; background:var(--ink); color:#fff; font-size:11px; font-weight:800; display:flex; align-items:center; justify-content:center; padding:0 5px; box-shadow:0 0 0 2px #fff; }
+.dia-chip .dia-menos { position:absolute; bottom:-9px; left:50%; transform:translateX(-50%); width:20px; height:18px; border-radius:9px; background:#fff; color:var(--ink-2); border:1px solid var(--border); font-size:12px; line-height:16px; text-align:center; cursor:pointer; display:none; }
+.dia-chip.on .dia-menos { display:block; }
+.dia-chip.on .dia-menos:hover { color:#B91C1C; border-color:#FECACA; }
+.dia-hint { font-size:11px; color:var(--ink-3); margin-top:6px; }
 .dia-count { margin-top:10px; font-size:12px; font-weight:700; color:#92400E; }
 .dia-count.ok { color:#166534; }
 .wk-in::-webkit-outer-spin-button, .wk-in::-webkit-inner-spin-button { -webkit-appearance:none; margin:0; }
@@ -2439,6 +2445,26 @@ function exportarCuradoriaCSV() {
   var csv = '\ufeff' + linhas.map(function(l) { return l.map(function(v) { return '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'curadoria.csv'; a.click();
 }
+// ── BUSCA DE INFLUENCIADOR NA GESTÃO (campo com autocompletar) ──
+function influOpcao(i) { return i.handle + ' — ' + i.nome; }
+function montarInfluDatalist() {
+  var dl = document.getElementById('influ-dl');
+  if (!dl) { dl = document.createElement('datalist'); dl.id = 'influ-dl'; document.body.appendChild(dl); }
+  dl.innerHTML = influs.filter(function(i) { return (i.status || 'contratado') !== 'descartado'; }).slice().sort(function(a, b) { return a.handle.localeCompare(b.handle); }).map(function(i) { var st = i.status || 'contratado'; return '<option value="' + esc(influOpcao(i)) + '">' + (st !== 'contratado' ? statusInfo(st).label : '') + '</option>'; }).join('');
+}
+function influComboChange(inp, mesId, campId, rowId) {
+  var v = normNome(inp.value); if (!v) { updateRow(mesId, campId, rowId, 'influId', NaN); return; }
+  var achado = influs.find(function(i) { return normNome(influOpcao(i)) === v; }) ||
+    influs.find(function(i) { return normNome(i.handle) === v || normNome(i.handle.replace(/^@/, '')) === v.replace(/^@/, ''); }) ||
+    influs.find(function(i) { return normNome(i.nome) === v; });
+  if (!achado) {
+    var cands = influs.filter(function(i) { return normNome(influOpcao(i)).indexOf(v) >= 0; });
+    if (cands.length === 1) achado = cands[0];
+  }
+  if (!achado) { showToast('Não encontrei "' + inp.value + '". Escolha um nome da lista ou cadastre em Influenciadores.', '⚠️'); var camp = (campanhas[mesId] || []).find(function(c) { return c.id === campId; }); var r = camp && camp.rows.find(function(x) { return x.id === rowId; }); var atual = r && influs.find(function(i) { return i.id === r.influId; }); inp.value = atual ? influOpcao(atual) : ''; return; }
+  inp.value = influOpcao(achado);
+  updateRow(mesId, campId, rowId, 'influId', achado.id);
+}
 // ── CUPONS (vários por influenciador) ──
 // Formato: inf.cupons = [{ rotulo, codigo }]. O campo antigo inf.cupom vira o primeiro cupom.
 function cuponsDe(inf) {
@@ -2632,6 +2658,7 @@ function ensureGestaoSortSelect(mesId, container) {
 }
 function renderCampanhasBlock(mesId) {
   renderCaudaLonga(mesId);
+  montarInfluDatalist();
   const container = document.getElementById(mesId + '-campanhas');
   if (!container) return;
   ensureGestaoSortSelect(mesId, container);
@@ -2914,7 +2941,7 @@ function buildCampanhaBlockSemanal(mesId, c) {
   });
   ordered.sort(function(x, y) { if (x.vazia !== y.vazia) return x.vazia ? 1 : -1; return sortCompare(gestaoSort)(x, y); });
   var rows = ordered.map(function(o) { return o.r; }).map(function(r) {
-    var opts = influs.filter(function(i) { return (i.status || 'contratado') !== 'descartado' || i.id === r.influId; }).map(function(i) { var st = i.status || 'contratado'; return '<option value="' + i.id + '" ' + (i.id===r.influId?'selected':'') + '>' + i.handle + ' — ' + i.nome + (st !== 'contratado' ? ' (' + statusInfo(st).label.toLowerCase() + ')' : '') + '</option>'; }).join('');
+    var infSel = influs.find(function(i) { return i.id === r.influId; });
     var cells = weeks.map(function(w) {
       var s = (r.semanas||{})[w.n] || semanaVazia();
       var ws = weekResultState(w, s);
@@ -2924,7 +2951,8 @@ function buildCampanhaBlockSemanal(mesId, c) {
         var dias = (s[kind + 'Dias'] || []).length;
         var qtd = parseInt(s[kind]) || 0;
         var state = qtd > 0 ? (dias >= qtd ? 'ok' : 'falta') : '';
-        var detTxt = [s.tema ? 'Tema: ' + s.tema : '', s.formato && formatoInfo(s.formato) ? 'Formato: ' + formatoInfo(s.formato).label : '', s.collab ? 'Collab' : '', s.briefing ? 'Briefing ✓' : ''].filter(Boolean).join(' · ');
+        var fmtK = formatoDe(s, kind);
+        var detTxt = [s.tema ? 'Tema: ' + s.tema : '', fmtK && formatoInfo(fmtK) ? 'Formato: ' + formatoInfo(fmtK).label : '', s.collab ? 'Collab' : '', s.briefing ? 'Briefing ✓' : ''].filter(Boolean).join(' · ');
         var title = (state === 'ok' ? dias + ' de ' + qtd + ' dias definidos' : state === 'falta' ? dias + ' de ' + qtd + ' dias definidos — faltam ' + (qtd - dias) : 'Escolher dias, horários e detalhes do post') + (detTxt ? ' · ' + detTxt : '');
         return '<button type="button" class="wk-cal' + (state ? ' ' + state : '') + '" title="' + title + '" onclick="openDiasModal(\'' + mesId + '\',\'' + c.id + '\',\'' + r.id + '\',' + w.n + ',\'' + kind + '\')">📅' + (state === 'ok' ? '<span class="wk-cal-b ok">✓</span>' : state === 'falta' ? '<span class="wk-cal-b falta">!</span>' : '') + '</button>';
       };
@@ -2941,7 +2969,7 @@ function buildCampanhaBlockSemanal(mesId, c) {
     var st = rowResultState(mesId, r);
     var semInflu = !r.influId && rowNegociada(r);
     return '<tr id="row-' + r.id + '">' +
-      '<td class="wk-influ' + (semInflu ? ' wk-influ-falta' : '') + '"><select class="tbl-select' + (semInflu ? ' sel-falta' : '') + '" onchange="updateRow(\'' + mesId + '\',\'' + c.id + '\',\'' + r.id + '\',\'influId\',parseInt(this.value))"><option value="">— selecione —</option>' + opts + '</select>' +
+      '<td class="wk-influ' + (semInflu ? ' wk-influ-falta' : '') + '"><input class="tbl-select influ-combo' + (semInflu ? ' sel-falta' : '') + '" list="influ-dl" placeholder="Digite o @ ou o nome" value="' + esc(infSel ? influOpcao(infSel) : '') + '" onfocus="this.select()" onchange="influComboChange(this,\'' + mesId + '\',\'' + c.id + '\',\'' + r.id + '\')">' +
         (semInflu ? alertIcon('warn', 'Negociação sem influenciador selecionado — selecione para o resultado contar no ranking') : '') +
         (function() { var inf = influs.find(function(i) { return i.id === r.influId; }); var cs = cuponsDe(inf); return cs.length ? '<div class="wk-cupons">' + cs.map(function(c) { return (c.rotulo ? esc(c.rotulo) + ' ' : '') + '<b>' + esc(c.codigo) + '</b>'; }).join('<br>') + '</div>' : ''; })() + '</td>' +
       cells +
@@ -3811,39 +3839,47 @@ function openDiasModal(mesId, campId, rowId, n, kind) {
     var dt = new Date(w.ini); dt.setDate(w.ini.getDate() + d);
     var iso = toISO(dt);
     var outro = dt.getMonth() !== (getMesNum(mesId) - 1);
-    html += '<label class="dia-chip' + (sel.indexOf(iso) >= 0 ? ' on' : '') + (outro ? ' outro' : '') + '"><input type="checkbox" value="' + iso + '" ' + (sel.indexOf(iso) >= 0 ? 'checked' : '') + ' onchange="onDiaChipChange(this)"><span class="dia-chip-n">' + DIAS_CURTOS[d] + '</span><span class="dia-chip-d">' + fmtDM(dt) + '</span></label>';
+    var qtdDia = sel.filter(function(x) { return x === iso; }).length;
+    html += '<div class="dia-chip' + (qtdDia > 0 ? ' on' : '') + (outro ? ' outro' : '') + '" data-iso="' + iso + '" data-qtd="' + qtdDia + '" onclick="diaChipMais(this)"><span class="dia-qtd"' + (qtdDia > 1 ? '' : ' style="display:none"') + '>' + qtdDia + '</span><span class="dia-menos" title="Tirar um post deste dia" onclick="event.stopPropagation();diaChipMenos(this.parentNode)">−</span><span class="dia-chip-n">' + DIAS_CURTOS[d] + '</span><span class="dia-chip-d">' + fmtDM(dt) + '</span></div>';
   }
   diasModalState.max = qtd;
-  var fmtOpts = FORMATOS.map(function(f) { return '<option value="' + f.id + '"' + ((s.formato || '') === f.id ? ' selected' : '') + '>' + f.label + '</option>'; }).join('');
+  var fmtAtual = kind === 'stories' ? (s.formatoSt || '') : (s.formato || '');
+  var fmtOpts = FORMATOS.filter(function(f) { return f.kind === kind; }).map(function(f) { return '<option value="' + f.id + '"' + (fmtAtual === f.id ? ' selected' : '') + '>' + f.label + '</option>'; }).join('');
   var det = '<div class="pd-hd">Horário de cada post</div><div class="pd-hor" id="pd-horarios"></div>' +
-    '<div class="pd-hd">Detalhes da ação <span style="font-weight:600;text-transform:none;letter-spacing:0">valem para a semana toda deste influenciador</span></div>' +
+    '<div class="pd-hd">Detalhes da ação <span style="font-weight:600;text-transform:none;letter-spacing:0">tema, collab e briefing valem para stories e feed da semana</span></div>' +
     '<div class="pd-grid">' +
       '<div class="form-group wide" style="margin:0"><label class="form-label">Tema da ação</label><input class="form-input" id="pd-tema" placeholder="Ex: Lançamento Rappi Turbo 10 min" value="' + esc(s.tema) + '"></div>' +
-      '<div class="form-group" style="margin:0"><label class="form-label">Formato</label><select class="form-select" id="pd-formato"><option value="">— não informado —</option>' + fmtOpts + '</select></div>' +
+      '<div class="form-group" style="margin:0"><label class="form-label">' + (kind === 'stories' ? 'Formato dos stories' : 'Formato do feed') + ' <span class="form-hint">só deste tipo</span></label><select class="form-select" id="pd-formato"><option value="">— não informado —</option>' + fmtOpts + '</select></div>' +
       '<div class="form-group" style="margin:0"><label class="form-label">Collab</label><label class="pd-check"><input type="checkbox" id="pd-collab"' + (s.collab ? ' checked' : '') + '> Post em collab com a Rappi</label></div>' +
       '<div class="form-group wide" style="margin:0"><label class="form-label">Link do briefing</label><input class="form-input" id="pd-briefing" type="url" placeholder="https://docs.google.com/…" value="' + esc(s.briefing) + '"></div>' +
     '</div>';
-  document.getElementById('dias-modal-body').innerHTML = '<div class="dia-grid">' + html + '</div><div class="dia-count" id="dia-count"></div>' + det;
+  document.getElementById('dias-modal-body').innerHTML = '<div class="dia-grid">' + html + '</div><div class="dia-count" id="dia-count"></div><div class="dia-hint">Clique no dia para somar um post; vários posts no mesmo dia são contados um a um. O "−" tira um.</div>' + det;
   diasModalState.horarios = Object.assign({}, s.horarios || {});
   updateDiaCount();
   renderPdHorarios();
   document.getElementById('dias-modal').classList.add('open');
 }
 var FORMATOS = [
-  { id:'reels',    label:'Reels' },
-  { id:'combo',    label:'Combo (sequência de até 4 stories)' },
-  { id:'tiktok',   label:'TikTok' },
-  { id:'estatico', label:'Estático' },
-  { id:'stories',  label:'Só stories' }
+  { id:'reels',    label:'Reels',    kind:'feed' },
+  { id:'tiktok',   label:'TikTok',   kind:'feed' },
+  { id:'estatico', label:'Estático', kind:'feed' },
+  { id:'stories',  label:'Stories avulsos', kind:'stories' },
+  { id:'combo',    label:'Combo (sequência de até 4 stories)', kind:'stories' }
 ];
+// Formato do post conforme o tipo: stories guardam em formatoSt, feed em formato
+function formatoDe(s, kind) { if (!s) return ''; return kind === 'stories' ? (s.formatoSt || '') : (s.formato || ''); }
+function migrarFormatos() {
+  Object.keys(campanhas).forEach(function(m) { (campanhas[m] || []).forEach(function(c) { c.rows.forEach(function(r) { Object.keys(r.semanas || {}).forEach(function(k) { var s = r.semanas[k]; if (s && (s.formato === 'stories' || s.formato === 'combo')) { if (!s.formatoSt) s.formatoSt = s.formato; s.formato = ''; } }); }); }); });
+}
 // Rótulo do formato de um evento: stories são sempre "Stories"; o formato (Reels, combo, TikTok, estático) descreve o post de feed
 function evFormatoLabel(ev) {
   if (ev.kind === 'stories') return ev.formato === 'combo' ? 'Combo' : '';
   var f = formatoInfo(ev.formato); return f ? f.label.split(' ')[0] : 'Feed';
 }
 function evFormatoPill(ev) {
-  if (ev.kind === 'stories') return ev.formato === 'combo' ? '<span class="fmt-pill fmt-combo">Combo</span>' : '<span class="fmt-pill fmt-stories">Stories</span>';
-  return ev.formato && ev.formato !== 'combo' && ev.formato !== 'stories' ? formatoPill(ev.formato) : '<span class="cl-sem">—</span>';
+  var f = formatoInfo(ev.formato);
+  if (!f) return '<span class="cl-sem">—</span>';
+  return '<span class="fmt-pill fmt-' + f.id + '">' + f.label.split(' ')[0] + '</span>';
 }
 function formatoInfo(id) { return FORMATOS.find(function(f) { return f.id === id; }) || null; }
 function formatoPill(id, kind) {
@@ -3855,29 +3891,32 @@ function formatoPill(id, kind) {
 function renderPdHorarios() {
   var box = document.getElementById('pd-horarios'); if (!box || !diasModalState) return;
   var kind = diasModalState.kind;
-  var sel = Array.prototype.map.call(document.querySelectorAll('#dias-modal-body .dia-grid input:checked'), function(cb) { return cb.value; }).sort();
+  var todos = diasSelecionados(); var sel = todos.filter(function(x, i) { return todos.indexOf(x) === i; }).sort();
   if (!sel.length) { box.innerHTML = '<div style="font-size:12px;color:var(--ink-4)">Selecione os dias acima para definir o horário de cada post.</div>'; return; }
   box.innerHTML = sel.map(function(iso) {
-    var dt = new Date(iso + 'T12:00:00'); var k = kind + ':' + iso;
-    return '<div class="pd-hor-row"><b>' + DIAS_CURTOS[(dt.getDay() + 6) % 7] + ' ' + fmtDM(dt) + '</b><input type="time" class="form-input" data-hk="' + k + '" value="' + esc(diasModalState.horarios[k] || '') + '" onchange="diasModalState.horarios[this.dataset.hk]=this.value"></div>';
+    var dt = new Date(iso + 'T12:00:00'); var k = kind + ':' + iso; var q = todos.filter(function(x) { return x === iso; }).length;
+    return '<div class="pd-hor-row"><b>' + DIAS_CURTOS[(dt.getDay() + 6) % 7] + ' ' + fmtDM(dt) + (q > 1 ? ' <small style="color:var(--ink-3);font-weight:600">' + q + '×</small>' : '') + '</b><input type="time" class="form-input" data-hk="' + k + '" value="' + esc(diasModalState.horarios[k] || '') + '" onchange="diasModalState.horarios[this.dataset.hk]=this.value"></div>';
   }).join('');
 }
-function onDiaChipChange(cb) {
+// Dias de postagem com quantidade por dia (3 stories no mesmo dia = 3 posts)
+function diasSelecionados() { var out = []; document.querySelectorAll('#dias-modal-body .dia-chip').forEach(function(ch) { var q = parseInt(ch.dataset.qtd) || 0; for (var i = 0; i < q; i++) out.push(ch.dataset.iso); }); return out; }
+function diaChipSet(ch, q) { ch.dataset.qtd = q; ch.classList.toggle('on', q > 0); var b = ch.querySelector('.dia-qtd'); b.textContent = q; b.style.display = q > 1 ? '' : 'none'; updateDiaCount(); renderPdHorarios(); }
+function diaChipMais(ch) {
   var max = diasModalState ? diasModalState.max : 99;
-  var marcados = document.querySelectorAll('#dias-modal-body input:checked').length;
-  if (cb.checked && marcados > max) {
-    cb.checked = false;
-    showToast('Só ' + max + ' dia' + (max>1?'s':'') + ' — é o que foi negociado para esta semana', '⚠️');
-  }
-  cb.parentNode.classList.toggle('on', cb.checked);
+  var total = diasSelecionados().length, q = parseInt(ch.dataset.qtd) || 0;
+  if (total >= max) { showToast('Só ' + max + ' post' + (max>1?'s':'') + ' — é o que foi negociado para esta semana. Use o "−" para redistribuir.', '⚠️'); return; }
+  diaChipSet(ch, q + 1);
+}
+function diaChipMenos(ch) { var q = parseInt(ch.dataset.qtd) || 0; if (q > 0) diaChipSet(ch, q - 1); }
+function onDiaChipChange(cb) {
   updateDiaCount();
   renderPdHorarios();
 }
 function updateDiaCount() {
   var max = diasModalState ? diasModalState.max : 0;
-  var n = document.querySelectorAll('#dias-modal-body input:checked').length;
+  var sel = diasSelecionados(); var n = sel.length; var dias = sel.filter(function(x, i) { return sel.indexOf(x) === i; }).length;
   var el = document.getElementById('dia-count'); if (!el) return;
-  el.textContent = n + ' de ' + max + ' dia' + (max!==1?'s':'') + ' selecionado' + (n!==1?'s':'');
+  el.textContent = n + ' de ' + max + ' post' + (max!==1?'s':'') + ' distribuído' + (n!==1?'s':'') + (n ? ' em ' + dias + ' dia' + (dias!==1?'s':'') : '');
   el.className = 'dia-count' + (n === max ? ' ok' : '');
   document.querySelectorAll('#dias-modal-body .dia-chip').forEach(function(ch) {
     ch.classList.toggle('disabled', n >= max && !ch.classList.contains('on'));
@@ -3891,13 +3930,14 @@ function saveDiasModal() {
   var row = camp && camp.rows.find(function(r) { return r.id === st.rowId; });
   if (!row) return;
   var s = getSemana(row, st.n);
-  s[st.kind + 'Dias'] = Array.prototype.map.call(document.querySelectorAll('#dias-modal-body .dia-grid input:checked'), function(cb) { return cb.value; });
+  s[st.kind + 'Dias'] = diasSelecionados().sort();
   // horários só dos dias que ficaram selecionados (deste tipo); mantém os do outro tipo
   var hs = {}; Object.keys(st.horarios || {}).forEach(function(k) { var kk = k.split(':')[0], iso = k.slice(kk.length + 1); if (kk !== st.kind || s[st.kind + 'Dias'].indexOf(iso) >= 0) { if (st.horarios[k]) hs[k] = st.horarios[k]; } });
   Object.keys(s.horarios || {}).forEach(function(k) { if (k.indexOf(st.kind + ':') !== 0 && s.horarios[k]) hs[k] = s.horarios[k]; });
   s.horarios = hs;
   var g = function(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; };
-  s.tema = g('pd-tema'); s.formato = g('pd-formato'); s.briefing = g('pd-briefing');
+  s.tema = g('pd-tema'); s.briefing = g('pd-briefing');
+  if (st.kind === 'stories') s.formatoSt = g('pd-formato'); else s.formato = g('pd-formato');
   var cb = document.getElementById('pd-collab'); s.collab = !!(cb && cb.checked);
   closeDiasModal();
   renderCampanhasBlock(st.mesId);
@@ -4345,15 +4385,17 @@ function calEventos() {
         if (r.semanas) {
           getWeeks(mesId).forEach(function(w) {
             var s = r.semanas[w.n]; if (!semanaNegociada(s)) return;
-            var base = { inf: inf, camp: c, mesId: mesId, campId: c.id, rowId: r.id, w: w, s: s, semanal: true, tema: s.tema || '', formato: s.formato || '', collab: !!s.collab, briefing: s.briefing || '' };
+            var base = { inf: inf, camp: c, mesId: mesId, campId: c.id, rowId: r.id, w: w, s: s, semanal: true, tema: s.tema || '', collab: !!s.collab, briefing: s.briefing || '' };
             var sd = s.storiesDias || [], fd = s.feedDias || [];
-            sd.forEach(function(iso) { evs.push(Object.assign({}, base, { data: new Date(iso + 'T12:00:00'), iso: iso, kind: 'stories', horario: (s.horarios || {})['stories:' + iso] || '' })); });
-            fd.forEach(function(iso) { evs.push(Object.assign({}, base, { data: new Date(iso + 'T12:00:00'), iso: iso, kind: 'feed', horario: (s.horarios || {})['feed:' + iso] || '' })); });
+            var porDia = function(arr) { var m = {}; arr.forEach(function(iso) { m[iso] = (m[iso] || 0) + 1; }); return m; };
+            var sdm = porDia(sd), fdm = porDia(fd);
+            Object.keys(sdm).forEach(function(iso) { evs.push(Object.assign({}, base, { data: new Date(iso + 'T12:00:00'), iso: iso, kind: 'stories', qtd: sdm[iso], formato: s.formatoSt || '', horario: (s.horarios || {})['stories:' + iso] || '' })); });
+            Object.keys(fdm).forEach(function(iso) { evs.push(Object.assign({}, base, { data: new Date(iso + 'T12:00:00'), iso: iso, kind: 'feed', qtd: fdm[iso], formato: s.formato || '', horario: (s.horarios || {})['feed:' + iso] || '' })); });
             var faltaSt = (parseInt(s.stories) || 0) - sd.length, faltaFd = (parseInt(s.feed) || 0) - fd.length;
-            if (faltaSt > 0 || faltaFd > 0) evs.push(Object.assign({}, base, { data: new Date(w.ini), iso: toISO(w.ini), kind: 'semdia', semDia: { stories: Math.max(faltaSt, 0), feed: Math.max(faltaFd, 0) }, horario: '' }));
+            if (faltaSt > 0 || faltaFd > 0) evs.push(Object.assign({}, base, { data: new Date(w.ini), iso: toISO(w.ini), kind: 'semdia', qtd: 1, formato: '', semDia: { stories: Math.max(faltaSt, 0), feed: Math.max(faltaFd, 0) }, horario: '' }));
           });
         } else if (r.data) {
-          evs.push({ inf: inf, camp: c, mesId: mesId, campId: c.id, rowId: r.id, data: new Date(r.data + 'T12:00:00'), iso: r.data, kind: r.tipo === 'RCS' ? 'stories' : 'feed', legado: true, horario: '', tema: '', formato: '', collab: false, briefing: '' });
+          evs.push({ inf: inf, camp: c, mesId: mesId, campId: c.id, rowId: r.id, data: new Date(r.data + 'T12:00:00'), iso: r.data, kind: r.tipo === 'RCS' ? 'stories' : 'feed', qtd: 1, legado: true, horario: '', tema: '', formato: '', collab: false, briefing: '' });
         }
       });
     });
@@ -4371,14 +4413,14 @@ function openEvModal(idx) {
   var ev = _calEvIdx[idx]; if (!ev) return;
   var inf = ev.inf, tam = tamanhoInfo(inf.tamanho);
   var kv = function(l, v, wide, vazio) { return '<div' + (wide ? ' class="wide"' : '') + '><span>' + l + '</span><b' + (v ? '' : ' class="vazio"') + '>' + (v || vazio || 'não informado') + '</b></div>'; };
-  var tipo = ev.kind === 'semdia' ? 'Negociado, dia a definir' : ev.kind === 'stories' ? 'Stories' : 'Feed';
+  var tipo = ev.kind === 'semdia' ? 'Negociado, dia a definir' : ev.kind === 'stories' ? (ev.qtd > 1 ? ev.qtd + ' stories' : 'Stories') : (ev.qtd > 1 ? ev.qtd + ' posts no feed' : 'Feed');
   document.getElementById('ev-modal-title').textContent = (ev.kind === 'semdia' ? 'Semana ' + ev.w.n + ' · dias a definir' : DIAS_SEMANA[(ev.data.getDay() + 6) % 7] + ', ' + fmtDM(ev.data) + (ev.horario ? ' às ' + ev.horario : ''));
   document.getElementById('ev-modal-body').innerHTML =
     '<div class="ev-top"><div class="influ-avatar">' + inf.nome.slice(0, 2).toUpperCase() + '</div><div><div class="ev-top-n">' + esc(inf.nome) + '</div><div class="ev-top-s">' + (inf.link ? '<a class="influ-handle" href="' + esc(inf.link) + '" target="_blank" rel="noopener">' + esc(inf.handle) + ' ↗</a>' : esc(inf.handle)) + (inf.seguidores ? ' · ' + fmtK(inf.seguidores) + ' seguidores' : '') + (tam ? ' · ' + tam.label : '') + (inf.estado ? ' · ' + inf.estado : '') + '</div></div></div>' +
     '<div class="ev-kv">' +
       kv('Campanha', esc(ev.camp.nome)) +
       kv('Tipo', tipo + (ev.kind === 'semdia' ? ' <small style="color:var(--ink-3);font-weight:500">(' + (ev.semDia.stories ? ev.semDia.stories + ' stories' : '') + (ev.semDia.stories && ev.semDia.feed ? ' + ' : '') + (ev.semDia.feed ? ev.semDia.feed + ' feed' : '') + ' sem dia definido)</small>' : '')) +
-      kv('Formato', ev.kind === 'semdia' ? (ev.formato && formatoInfo(ev.formato) ? formatoPill(ev.formato) + ' ' + formatoInfo(ev.formato).label : '') : evFormatoPill(ev) + (ev.kind === 'feed' && ev.formato && formatoInfo(ev.formato) ? ' ' + formatoInfo(ev.formato).label : '')) +
+      kv('Formato', ev.kind === 'semdia' ? '' : (ev.formato && formatoInfo(ev.formato) ? formatoPill(ev.formato) + ' ' + formatoInfo(ev.formato).label : '')) +
       kv('Horário', ev.horario) +
       kv('Collab', ev.legado ? '' : (ev.collab ? 'Sim, em collab com a Rappi' : 'Não')) +
       kv('Cupo' + (cuponsDe(inf).length > 1 ? 'ns' : 'm'), cuponsDe(inf).length ? cuponsChips(inf) : '') +
@@ -4407,8 +4449,8 @@ function renderCalLista(evs) {
         '<td class="mono">' + (inf.seguidores ? fmtK(inf.seguidores) : sem()) + '</td>' +
         '<td>' + esc(ev.camp.nome) + '</td>' +
         '<td style="max-width:260px;white-space:normal">' + (ev.tema ? esc(ev.tema) : sem()) + '</td>' +
-        '<td>' + (ev.kind === 'semdia' ? '<span class="fmt-pill" style="background:#FEF3C7;color:#92400E;border-color:#FDE68A">' + (ev.semDia.stories ? ev.semDia.stories + ' st' : '') + (ev.semDia.stories && ev.semDia.feed ? ' + ' : '') + (ev.semDia.feed ? ev.semDia.feed + ' feed' : '') + '</span>' : ev.kind === 'stories' ? 'Stories' : 'Feed') + '</td>' +
-        '<td>' + (ev.kind === 'semdia' ? (ev.formato ? formatoPill(ev.formato) : sem()) : evFormatoPill(ev)) + '</td>' +
+        '<td>' + (ev.kind === 'semdia' ? '<span class="fmt-pill" style="background:#FEF3C7;color:#92400E;border-color:#FDE68A">' + (ev.semDia.stories ? ev.semDia.stories + ' st' : '') + (ev.semDia.stories && ev.semDia.feed ? ' + ' : '') + (ev.semDia.feed ? ev.semDia.feed + ' feed' : '') + '</span>' : ev.kind === 'stories' ? (ev.qtd > 1 ? ev.qtd + ' stories' : 'Stories') : (ev.qtd > 1 ? ev.qtd + ' feed' : 'Feed')) + '</td>' +
+        '<td>' + (ev.kind === 'semdia' ? sem() : evFormatoPill(ev)) + '</td>' +
         '<td>' + (ev.legado ? sem() : (ev.collab ? '✓ Sim' : 'Não')) + '</td>' +
         '<td>' + (ev.briefing ? '<a class="influ-handle" href="' + esc(ev.briefing) + '" target="_blank" rel="noopener" onclick="event.stopPropagation()">abrir ↗</a>' : sem()) + '</td>' +
         '<td>' + (cuponsDe(inf).length ? esc(cuponsTexto(inf)) : sem()) + '</td>' +
@@ -4419,7 +4461,7 @@ function exportarCalendarioCSV() {
   var evs = calEventos();
   var linhas = [['Data', 'Dia', 'Horário', 'Influenciador', 'Nome', 'Seguidores', 'Campanha', 'Tema da ação', 'Tipo', 'Formato', 'Collab', 'Briefing', 'Cupom']];
   evs.forEach(function(ev) {
-    linhas.push([ev.kind === 'semdia' ? 'a definir (S' + ev.w.n + ')' : fmtDMY(ev.data), ev.kind === 'semdia' ? '' : DIAS_CURTOS[(ev.data.getDay() + 6) % 7], ev.horario, ev.inf.handle, ev.inf.nome, ev.inf.seguidores || '', ev.camp.nome, ev.tema, ev.kind === 'semdia' ? 'negociado sem dia' : ev.kind === 'stories' ? 'Stories' : 'Feed', ev.kind === 'stories' ? (ev.formato === 'combo' ? 'Stories (combo)' : 'Stories') : (ev.formato && formatoInfo(ev.formato) ? formatoInfo(ev.formato).label : ''), ev.legado ? '' : (ev.collab ? 'Sim' : 'Não'), ev.briefing, cuponsTexto(ev.inf)]);
+    linhas.push([ev.kind === 'semdia' ? 'a definir (S' + ev.w.n + ')' : fmtDMY(ev.data), ev.kind === 'semdia' ? '' : DIAS_CURTOS[(ev.data.getDay() + 6) % 7], ev.horario, ev.inf.handle, ev.inf.nome, ev.inf.seguidores || '', ev.camp.nome, ev.tema, ev.kind === 'semdia' ? 'negociado sem dia' : ev.kind === 'stories' ? (ev.qtd > 1 ? ev.qtd + ' stories' : 'Stories') : (ev.qtd > 1 ? ev.qtd + ' feed' : 'Feed'), ev.formato && formatoInfo(ev.formato) ? formatoInfo(ev.formato).label : '', ev.legado ? '' : (ev.collab ? 'Sim' : 'Não'), ev.briefing, cuponsTexto(ev.inf)]);
   });
   var csv = '\ufeff' + linhas.map(function(l) { return l.map(function(v) { return '"' + String(v === undefined || v === null ? '' : v).replace(/"/g, '""') + '"'; }).join(';'); }).join('\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'calendario-' + calYear + '-' + String(calMonth).padStart(2, '0') + '.csv'; a.click();
@@ -4481,7 +4523,7 @@ function renderCalendario() {
       var span = document.createElement('div');
       span.className = 'cal-event' + (ev.kind === 'feed' ? ' din' : ev.kind === 'semdia' ? ' sem-dia' : '');
       var f = ev.kind === 'semdia' ? '' : evFormatoLabel(ev);
-      span.innerHTML = (ev.horario ? '<span class="ev-h">' + ev.horario + '</span>' : '') + (f ? '<span class="ev-f">' + esc(f) + '</span>' : '') + '<span class="ev-n">' + esc(ev.inf.handle) + (ev.kind === 'semdia' ? ' · S' + ev.w.n + ' sem dia' : '') + '</span>';
+      span.innerHTML = (ev.horario ? '<span class="ev-h">' + ev.horario + '</span>' : '') + (f ? '<span class="ev-f">' + esc(f) + '</span>' : '') + '<span class="ev-n">' + (ev.qtd > 1 ? ev.qtd + '× ' : '') + esc(ev.inf.handle) + (ev.kind === 'semdia' ? ' · S' + ev.w.n + ' sem dia' : '') + '</span>';
       span.dataset.tip = ev.inf.handle + ' · ' + ev.camp.nome + (ev.tema ? ' · ' + ev.tema : '') + (ev.kind === 'semdia' ? ' · negociado sem dia definido' : '') + ' — clique para detalhes';
       (function(idx, legado, mesId, campId, rowId) {
         span.addEventListener('click', function(e) { e.stopPropagation(); if (legado) { openDatePopup(mesId, campId, rowId); return; } openEvModal(idx); });
@@ -5206,6 +5248,7 @@ function loadFromFirestore() {
       migrarCatalogo();
       migrarCupons();
       migrarStatus();
+      migrarFormatos();
       if (d.scoreConfig) { scoreConfig = Object.assign({}, scoreConfig, d.scoreConfig); if (d.scoreConfig.cpm === undefined) scoreConfig.cpm = 0; }
       Object.keys(_defaultCampanhas).forEach(function(k) { if (!campanhas[k]) campanhas[k] = _defaultCampanhas[k]; if (!infoBlocks[k]) infoBlocks[k] = {editorias:[],acoes:[]}; });
       activeMeses.forEach(function(m) {
