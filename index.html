@@ -655,6 +655,9 @@ body.ro [onclick*="importarBackup"], body.ro [onclick*="removerCauda"], body.ro 
 body.ro .mes-tab-new, body.ro .mes-tab-imp, body.ro .cal-reset, body.ro .modal-footer .btn-primary, body.ro #fluxoCfg, body.ro .payment-chip .chip-label, body.ro [data-tab="curadoria"], body.ro .influ-status-seg, body.ro .cur-section { display:none !important; }
 body.ro .ro-badge { display:inline-flex; align-items:center; font-size:10px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; padding:3px 9px; border-radius:999px; background:#FEF3C7; color:#92400E; border:1px solid #FDE68A; }
 .ro-badge { display:none; }
+/* Modo apresentação: igual ao cliente, mas com a Curadoria visível para a demonstração */
+body.ro.apresentacao [data-tab="curadoria"] { display:flex !important; } body.ro.apresentacao .influ-status-seg { display:inline-flex !important; }
+body.ro.apresentacao .cur-section { display:block !important; }
 .conv-cpo { color:var(--ink); font-weight:700; } .conv-tag { font-size:9px; color:var(--ink-4); margin-left:2px; font-weight:600; }
 .cupons-list { display:flex; flex-direction:column; gap:6px; }
 .cupom-row { display:grid; grid-template-columns:1fr 1.2fr 28px; gap:6px; align-items:center; }
@@ -1817,7 +1820,7 @@ function buildInfluCard(inf) {
       f('CPM de referência', inf.cpmRef ? fmtMoney2(inf.cpmRef) : '') +
       f('Escopo', inf.escopo, true) +
       f('Por que esse influenciador', nl2br(inf.porque), true) +
-      (function() { var ft = calcFit(inf), cu = curDe(inf); if (currentUserRole !== 'editor') return f('Score FIT', ft.completo ? fitChip(inf) : '', true, '<span class="fit-chip fit-incompleto">não calculado</span>'); return f('Score FIT', ft.completo ? fitChip(inf) + ' <small style="color:var(--ink-3);font-weight:500">views ' + fmtPct(ft.perfViews, 0) + ' · engaj. ' + fmtPct(ft.perfEng, 0) + ' da média dos similares · aderência ' + fmtFit(ft.nota) + '/5' + (ft.cpm !== null ? ' · CPM curadoria ' + fmtMoney2(ft.cpm) : '') + '</small>' : '', true, '<span class="fit-chip fit-incompleto">incompleto · falta ' + ft.faltam.join(', ') + '</span>'); })() +
+      (function() { var ft = calcFit(inf), cu = curDe(inf); if (currentUserRole !== 'editor' && !MODO_APRESENTACAO) return f('Score FIT', ft.completo ? fitChip(inf) : '', true, '<span class="fit-chip fit-incompleto">não calculado</span>'); return f('Score FIT', ft.completo ? fitChip(inf) + ' <small style="color:var(--ink-3);font-weight:500">views ' + fmtPct(ft.perfViews, 0) + ' · engaj. ' + fmtPct(ft.perfEng, 0) + ' da média dos similares · aderência ' + fmtFit(ft.nota) + '/5' + (ft.cpm !== null ? ' · CPM curadoria ' + fmtMoney2(ft.cpm) : '') + '</small>' : '', true, '<span class="fit-chip fit-incompleto">incompleto · falta ' + ft.faltam.join(', ') + '</span>'); })() +
     '</div>';
   }
   var tabBtn = function(id, label) { return '<button class="ic-tab' + (tab === id ? ' active' : '') + '" onclick="setInfluCardTab(' + inf.id + ',\'' + id + '\')">' + label + '</button>'; };
@@ -1927,10 +1930,11 @@ function sugerirTier() {
 function aplicarModoLeitura() {
   var ro = currentUserRole !== 'editor';
   document.body.classList.toggle('ro', ro);
+  document.body.classList.toggle('apresentacao', ro && MODO_APRESENTACAO);
   var rb = document.querySelector('.ro-badge'); if (rb && MODO_APRESENTACAO) { rb.textContent = 'Modo apresentação'; rb.title = 'Visualização igual à do cliente. Para editar, abra o link sem ?view=1'; }
   // controles de navegação/filtro continuam ativos
   ['curBusca','repIni','repFim','repSortSel','cdSortSel','calCampFiltro','calInfluFiltro','curCamp','curStatus','curClasse','datePopupInput'].forEach(function(id) { var e = document.getElementById(id); if (e) e.classList.add('ro-ok'); });
-  if (ro && document.getElementById('page-curadoria') && document.getElementById('page-curadoria').classList.contains('active')) { var t = document.querySelector('[data-tab="cadastro"]'); if (t) showTab('cadastro', t); }
+  if (ro && !MODO_APRESENTACAO && document.getElementById('page-curadoria') && document.getElementById('page-curadoria').classList.contains('active')) { var t = document.querySelector('[data-tab="cadastro"]'); if (t) showTab('cadastro', t); }
 }
 // ── CAUDA LONGA DE CUPONS ──
 function caudaDoMes(mesId) { return caudaLonga[mesId] || []; }
