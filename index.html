@@ -5059,7 +5059,7 @@ firebase.initializeApp(firebaseConfig);
 var db = firebase.firestore();
 var auth = firebase.auth();
 // Versão e documento de dados. A V3 grava em data/v3; na primeira abertura copia data/v2.
-var APP_VERSION = 'v3.0 (teste)';
+var APP_VERSION = 'v3.0';
 // Modo apresentação: ?view=1 (ou #view) força somente leitura mesmo para editor, para mostrar em tela como o cliente verá
 var MODO_APRESENTACAO = /[?&]view=1/.test(location.search) || location.hash === '#view';
 // Administradores: gerenciam usuários (coleção roles). Além destes, qualquer usuário com role 'admin'.
